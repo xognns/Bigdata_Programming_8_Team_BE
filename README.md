@@ -20,7 +20,10 @@
 │   ├─ match_disp_fn.py     주소·상호 다듬기 (공용)              병윤
 │   ├─ load_good.py      ③ 좋은 기록 연결                       준혁
 │   ├─ build_kitchen.py  ④ 샵인샵 주방키                        혜승
-│   └─ build_scores.py   ⑤ 점수·백분위 (설문 후 추가)           준혁
+│   ├─ build_scores.py   ⑤ 점수·백분위 (설문 후 추가)           준혁
+│   ├─ export_sql.py     ⑥ DB → sql/hygiene.sql.gz (공유용)    병윤
+│   └─ load_sql.py          sql/hygiene.sql.gz → DB (모두 사용)
+├─ sql/hygiene.sql.gz  공유용 DB (SQL 을 gzip 압축, 병윤만 커밋)
 └─ data/               ⚠️ 깃허브에 안 올라감 (원본·DB)
 ```
 
@@ -32,7 +35,10 @@ python -m venv .venv
 source .venv/bin/activate          # 윈도우: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
-그다음 병윤이 드라이브로 준 `hygiene.db` 를 `data/` 폴더에 넣으면 끝 (DB를 직접 만들 필요 없음).
+```bash
+python build/load_sql.py           # sql/hygiene.sql.gz → data/hygiene.db (5초 정도)
+```
+DB를 직접 만들 필요 없음. `git pull` 로 `sql/hygiene.sql.gz` 가 바뀌었으면 위 명령을 다시 실행.
 
 ## 서버 켜기
 ```bash
@@ -57,8 +63,14 @@ python ../build/build_db.py                          # ② hygiene.db 새로 만
 python ../build/load_good.py                         # ③
 python ../build/build_kitchen.py                     # ④
 python ../build/build_scores.py                      # ⑤ (설문 후)
+cd ..
+python build/export_sql.py                           # ⑥ 공유용 sql/hygiene.sql.gz 갱신 → 커밋
 ```
-⚠️ ②를 다시 돌리면 DB가 새로 만들어지므로 ③④⑤도 다시 돌려야 함
+⚠️ ②를 다시 돌리면 DB가 새로 만들어지므로 ③④⑤⑥도 다시 돌려야 함
+
+**왜 .sql.gz?** SQL 그대로는 약 210MB 라 깃허브(파일당 100MB 제한)에 안 올라감 → gzip 압축(약 42MB). 내용은 그냥 SQL.
+공유 파일에는 `violations.원문`(개인정보 섞일 수 있음)과 `reports` 표는 빠져 있음.
+**`sql/hygiene.sql.gz` 는 병윤만 커밋** (압축 파일은 두 명이 고치면 합칠 수 없음). ③④⑤ 스크립트를 고친 사람은 코드만 PR → 병윤이 다시 돌려서 갱신
 
 ## DB 표
 | 표 | 내용 | 만드는 파일 |
@@ -76,6 +88,7 @@ python ../build/build_scores.py                      # ⑤ (설문 후)
 - 날짜 `YYYY-MM-DD`, 구 이름은 `강동구` 처럼 '구'까지
 - 서비스는 coverage 의 14개 구, 처분일 `2024-01-01` 이후만 (`db.START`)
 - 위생 관련 기록만 (`violations.위생 = 1`)
+- 레포는 **private 유지** (공유 DB에 구청 정보공개청구 자료가 들어 있음)
 - **API로 절대 내보내지 않음**: `violations.원문`, 대표자, 사업자등록번호
 - SQL 값은 꼭 `?` 로 (`query('... WHERE 구 = ?', (gu,))`)
 - DB 경로는 `db.py` 에서만
@@ -99,5 +112,5 @@ git push origin feature/기능이름
 
 머지 전 스스로 확인
 - [ ] 내 파일만 고쳤나
-- [ ] DB·엑셀·CSV·키가 안 들어갔나 (`git status` 로 확인)
+- [ ] DB·엑셀·CSV·키가 안 들어갔나 (`git status` 로 확인, 공유 DB 는 `sql/hygiene.sql.gz` 하나뿐)
 - [ ] 원문·대표자를 내보내지 않나
