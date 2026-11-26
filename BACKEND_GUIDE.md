@@ -19,7 +19,7 @@
 
 ## 시작하기
 
-1. Git과 Python을 준비합니다. Python 버전과 구체적인 설치 방법은 저장소 README와 관련 PR에서 확인합니다.
+1. Git과 Python을 준비합니다. Python 버전과 구체적인 설치 방법은 저장소 README와 관련 PR에서 확인합니다. Python 가상 환경(`venv`)을 사용하고 의존성은 `pip`과 `requirements.txt`로 관리합니다.
 2. 백엔드 저장소를 클론하고 저장소 루트로 이동합니다.
 
    ```bash
