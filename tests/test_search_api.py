@@ -1,0 +1,111 @@
+"""검색 API(/search) 테스트 — 진짜 DB 대신 가게 몇 개만 넣은 임시 SQLite 를 쓴다."""
+import sqlite3
+from contextlib import closing
+
+import pytest
+from fastapi.testclient import TestClient
+
+import db
+from api import app
+
+
+def make_db(path, with_scores=False):
+    """테스트용 임시 DB: 강동구 가게 5곳 + 다른 구 1곳"""
+    with closing(sqlite3.connect(path)) as con:
+        con.executescript(
+            """
+            CREATE TABLE stores (관리번호 TEXT, 사업장명 TEXT, 구 TEXT, 도로명주소 TEXT, 영업상태 TEXT);
+            CREATE TABLE coverage (구 TEXT);
+            INSERT INTO coverage VALUES ('강동구'), ('광진구');
+            INSERT INTO stores VALUES
+                ('s1', '하나김밥',   '강동구', '주소1', '영업/정상'),
+                ('s2', '김밥',       '강동구', '주소2', '영업/정상'),
+                ('s3', '가나김밥',   '강동구', '주소3', '영업/정상'),
+                ('s4', '김밥천국',   '강동구', '주소4', '폐업'),
+                ('s5', '떡볶이',     '강동구', '주소5', '영업/정상'),
+                ('s6', '김밥나라',   '광진구', '주소6', '영업/정상');
+            """
+        )
+        if with_scores:
+            con.executescript(
+                """
+                CREATE TABLE scores (관리번호 TEXT, 점수 REAL, 백분위 REAL);
+                INSERT INTO scores VALUES ('s1', 8.5, 92);
+                """
+            )
+        con.commit()
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    test_db = tmp_path / "test.sqlite"
+    make_db(test_db)
+    monkeypatch.setattr(db, "DB", test_db)
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_exact_match_first_then_alphabetical(client):
+    response = client.get("/search", params={"gu": "강동구", "q": "김밥"})
+
+    assert response.status_code == 200
+    names = [store["name"] for store in response.json()]
+    # 정확히 '김밥' 이 맨 위, 나머지는 가나다순
+    # 폐업한 '김밥천국', 다른 구의 '김밥나라', 검색어가 없는 '떡볶이' 는 빠짐
+    assert names == ["김밥", "가나김밥", "하나김밥"]
+
+
+def test_response_fields_use_camel_case_without_score(client):
+    store = client.get("/search", params={"gu": "강동구", "q": "하나"}).json()[0]
+
+    assert store == {
+        "storeId": "s1",
+        "name": "하나김밥",
+        "roadAddress": "주소1",
+        "status": "영업/정상",
+        "score": None,  # scores 표가 아직 없으면 null
+    }
+
+
+def test_score_is_attached_when_scores_table_exists(tmp_path, monkeypatch):
+    test_db = tmp_path / "scored.sqlite"
+    make_db(test_db, with_scores=True)
+    monkeypatch.setattr(db, "DB", test_db)
+
+    with TestClient(app) as test_client:
+        stores = test_client.get("/search", params={"gu": "강동구", "q": "김밥"}).json()
+
+    scores = {store["storeId"]: store["score"] for store in stores}
+    assert scores == {"s1": 8.5, "s2": None, "s3": None}
+
+
+def test_query_is_trimmed(client):
+    response = client.get("/search", params={"gu": "강동구", "q": "  떡볶이  "})
+
+    assert [store["storeId"] for store in response.json()] == ["s5"]
+
+
+def test_blank_query_returns_empty_list(client):
+    response = client.get("/search", params={"gu": "강동구", "q": "   "})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_no_result_returns_empty_list(client):
+    response = client.get("/search", params={"gu": "강동구", "q": "없는가게"})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_non_service_gu_returns_400(client):
+    response = client.get("/search", params={"gu": "강남구", "q": "김밥"})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "서비스 지역이 아닙니다."
+
+
+@pytest.mark.parametrize("params", [{}, {"gu": "강동구"}, {"gu": "강동구", "q": ""}])
+def test_missing_or_empty_parameters_return_422(client, params):
+    assert client.get("/search", params=params).status_code == 422
