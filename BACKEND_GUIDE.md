@@ -91,7 +91,12 @@ API 키와 DB 비밀번호는 코드나 Git에 넣지 않습니다. 환경변수
 
 기능을 구현할 때 정상 동작과 주요 오류·경계 조건을 확인하고, PR에 실제 실행한 방법과 결과, 확인하지 못한 범위를 적습니다.
 
-FastAPI 엔드포인트와 데이터 처리 로직은 `pytest`로 자동 테스트를 작성하고, API 변경 시 필요하면 `/docs` 또는 HTTP 클라이언트로 실제 요청·응답도 확인합니다. 데이터 처리 테스트는 실제 데이터와 분리된 임시 SQLite DB를 사용합니다. PR과 `develop` push에 자동 테스트를 실행하는 CI를 도입할 예정입니다.
+FastAPI 엔드포인트와 데이터 처리 로직은 `pytest`로 자동 테스트를 작성하고, API 변경 시 필요하면 `/docs` 또는 HTTP 클라이언트로 실제 요청·응답도 확인합니다. 데이터 처리 테스트는 실제 데이터와 분리된 임시 SQLite DB를 사용합니다. PR과 `develop` push에 자동 테스트를 실행합니다.
+
+```bash
+python -m pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest
+```
 
 ## 코드 스타일
 
