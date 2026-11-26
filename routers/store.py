@@ -37,9 +37,10 @@ def store(store_id: str):
         s = query('SELECT 점수, 백분위 FROM scores WHERE 관리번호 = ?', (store_id,))
         score = s[0] if s else None
 
-    # 4) 좋은 기록 (위생등급·모범음식점). 팀 결정: 날짜는 처분일만 보여주므로 지정일은 안 보냄
+    # 4) 좋은 기록의 지정일·만료일을 제공한다. 만료일이 없으면 유효로 처리한다.
     good = query('''
-        SELECT 종류, 등급, (만료일 IS NULL OR 만료일 >= date('now')) AS 유효
+        SELECT 종류, 등급, 지정일, 만료일,
+               (만료일 IS NULL OR 만료일 >= date('now')) AS 유효
         FROM good_records WHERE 관리번호 = ?''', (store_id,))
 
     return {
