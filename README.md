@@ -7,7 +7,8 @@
 ├─ db.py               DB 경로·query() 공용 도구           병윤
 ├─ routers/            API (각자 자기 파일만 수정)
 │   ├─ store.py        GET  /store/{관리번호}              병윤
-│   ├─ search.py       GET  /search (병윤), /suggest (준구; 별도 파일 분리 예정)
+│   ├─ search.py       GET  /search                        병윤
+│   ├─ suggest.py      GET  /suggest                       준구
 │   ├─ report.py       POST /report                       준구
 │   ├─ kitchen.py      GET  /store/{관리번호}/kitchen      혜승
 │   └─ about.py        GET  /about                        혜승
@@ -89,7 +90,7 @@ DB와 원본 데이터는 저장소에 추가하지 않고, 병윤이 개인 드
 - SQL 값은 꼭 `?` 로 (`query('... WHERE 구 = ?', (gu,))`)
 - DB 경로는 `db.py` 에서만
 - `api.py`는 병윤만 수정. 나머지 담당자는 기능별 함수 파일을 작성하고 `api.py`에서 불러옴
-- 검색 API는 병윤, 검색어 추천과 오류 신고 API는 준구 담당. 추천을 별도 `suggest.py`로 분리하는 것은 향후 작업
+- 검색 API는 병윤, 검색어 추천과 오류 신고 API는 준구 담당
 - 점수 계산은 준혁이 설문 가중치 합과 반복 위반 ×2를 적용하고, 백분위는 자료범위가 ‘전체’인 7개 구끼리 계산
 - 응답 JSON 형식을 바꾸면 태훈형에게 먼저 공유
 
