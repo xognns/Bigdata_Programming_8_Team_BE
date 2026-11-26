@@ -12,7 +12,7 @@
 - [프로젝트 소개](https://app.notion.com/p/41aad4bb31e9803a818ff3af66c6b33d): 서비스 목표와 기획 배경
 - [요구 사항 명세](https://app.notion.com/p/41aad4bb31e9806da145f22e5444ff7f): 기능 요구사항
 - [정책정의서](https://app.notion.com/p/423ad4bb31e9808997c8d9c779bbfe46): 서비스 조건과 데이터 처리 정책
-- [RestAPI 설계](https://app.notion.com/p/41aad4bb31e980cdb777f8179b8514ee): API 명세
+- [RestAPI 설계](https://app.notion.com/p/41aad4bb31e980cdb777f8179b8514ee): API 명세와 담당자
 - [백엔드 PR 목록](https://github.com/xognns/Bigdata_Programming_8_Team_BE/pulls): 구현 변경 사항과 리뷰
 
 작업 전에 관련 노션 문서와 PR, 현재 코드를 확인합니다. 문서와 구현이 다르거나 명세가 불명확하면 팀과 확인합니다.
@@ -35,7 +35,7 @@
    git pull --ff-only origin develop
    ```
 
-4. 최신 요구사항과 자신이 맡은 작업을 확인한 뒤 기능 브랜치를 만듭니다. 기능의 상세 내용이나 개발을 맡을 사람이 정해지지 않았다면 팀에서 먼저 확인합니다.
+4. 노션 RestAPI 설계에서 담당자와 최신 요구사항을 확인한 뒤 기능 브랜치를 만듭니다. 기능의 상세 내용이나 개발을 맡을 사람이 정해지지 않았다면 팀에서 먼저 확인합니다.
 5. 개발 환경, 환경변수, 실행·테스트 명령은 저장소의 최신 README와 관련 PR을 확인합니다.
 
 ## 브랜치와 PR
