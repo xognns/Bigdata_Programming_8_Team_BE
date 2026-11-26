@@ -15,10 +15,8 @@
 # ─────────────────────────────────────────────────────────────
 from fastapi import APIRouter, HTTPException
 from db import query, has_table, service_gu
-from routers import suggest
 
 router = APIRouter()
-router.include_router(suggest.router)
 
 
 @router.get('/search', tags=['검색 (병윤)'])
