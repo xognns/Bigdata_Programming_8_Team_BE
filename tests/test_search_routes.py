@@ -4,12 +4,10 @@ from api import app
 
 
 def test_separated_routes_remain_accessible():
+    # /search 는 구현 완료 → tests/test_search_api.py 에서 확인
     with TestClient(app) as client:
-        search = client.get("/search", params={"gu": "강동구", "q": "김밥"})
         suggest = client.get("/suggest", params={"gu": "강동구", "q": "김밥"})
 
-    assert search.status_code == 501
-    assert search.json()["detail"] == "아직 구현 전 (담당: 병윤)"
     assert suggest.status_code == 501
     assert suggest.json()["detail"] == "아직 구현 전 (담당: 준구)"
 
