@@ -1,2 +1,103 @@
 # Bigdata_Programming_8_Team_BE
-빅데이터프로그래밍 8팀 벡엔드 레포지토리
+빅데이터프로그래밍 8팀 백엔드 — 서울 음식점 위생 기록 조회 API
+
+## 폴더 구조
+```
+├─ api.py              서버 입구 (라우터 묶기만)            병윤
+├─ db.py               DB 경로·query() 공용 도구           병윤
+├─ routers/            API (각자 자기 파일만 수정)
+│   ├─ store.py        GET  /store/{관리번호}              병윤
+│   ├─ search.py       GET  /search, /suggest             준구
+│   ├─ report.py       POST /report                       준구
+│   ├─ kitchen.py      GET  /store/{관리번호}/kitchen      혜승
+│   └─ about.py        GET  /about                        혜승
+├─ build/              DB 만드는 스크립트
+│   ├─ load_licenses.py  ⓪ 행안부 인허가 CSV → 서울 가게 명부   병윤
+│   ├─ fetch_i2630.py    ⓪ 식약처 행정처분 공개 받기 (API 키)  병윤
+│   ├─ foi_read.py       ① 구별 정보공개청구 엑셀 읽기          병윤
+│   ├─ build_db.py       ② hygiene.db 만들기                   병윤
+│   ├─ classify5.py         위반 사유 분류 (build_db 가 사용)    병윤
+│   ├─ match_disp_fn.py     주소·상호 다듬기 (공용)              병윤
+│   ├─ load_good.py      ③ 좋은 기록 연결                       준혁
+│   ├─ build_kitchen.py  ④ 샵인샵 주방키                        혜승
+│   └─ build_scores.py   ⑤ 점수·백분위 (설문 후 추가)           준혁
+└─ data/               ⚠️ 깃허브에 안 올라감 (원본·DB)
+```
+
+## 처음 세팅
+```bash
+git clone https://github.com/xognns/Bigdata_Programming_8_Team_BE.git
+cd Bigdata_Programming_8_Team_BE
+python -m venv .venv
+source .venv/bin/activate          # 윈도우: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+그다음 병윤이 드라이브로 준 `hygiene.db` 를 `data/` 폴더에 넣으면 끝 (DB를 직접 만들 필요 없음).
+
+## 서버 켜기
+```bash
+uvicorn api:app --reload --port 8000
+```
+브라우저에서 http://127.0.0.1:8000/docs → 모든 API를 버튼으로 테스트할 수 있음
+
+## DB 직접 만들기 (병윤 / 필요할 때만)
+`data/` 에 원본을 넣고, **data 폴더 안에서** 순서대로 실행
+```
+data/
+├─ 식품_일반음식점.csv, 식품_휴게음식점.csv   행안부 인허가 (LOCALDATA)
+├─ i2630.json                                 식약처 행정처분 공개 (fetch_i2630.py 또는 드라이브)
+├─ foi/강동구.xls ... foi/성북구/              구별 정보공개청구 (파일 이름 = 구 이름)
+└─ good/위생등급.xlsx, 모범음식점.xlsx         좋은 기록
+```
+```bash
+cd data
+python ../build/load_licenses.py                     # ⓪ seoul_licenses.pkl
+python ../build/foi_read.py foi/강동구.xls            # ① 구마다 한 번씩 (성북구는 foi/성북구 폴더째)
+python ../build/build_db.py                          # ② hygiene.db 새로 만들기
+python ../build/load_good.py                         # ③
+python ../build/build_kitchen.py                     # ④
+python ../build/build_scores.py                      # ⑤ (설문 후)
+```
+⚠️ ②를 다시 돌리면 DB가 새로 만들어지므로 ③④⑤도 다시 돌려야 함
+
+## DB 표
+| 표 | 내용 | 만드는 파일 |
+|---|---|---|
+| stores | 서울 일반·휴게음식점 명부 (기준 번호 = **관리번호**, 주방키 = 샵인샵) | build_db / build_kitchen |
+| violations | 나쁜 기록 (처분일, 처분, 소분류, 위생, 출처, 원문) | build_db |
+| license_map | 인허가번호 ↔ 관리번호 연결표 | build_db |
+| coverage | 서비스 14개 구별 자료 범위 (전체 / 과태료 미제공 / 영업정지 이상만) | build_db |
+| good_records | 좋은 기록 (위생등급·모범음식점) | load_good |
+| scores | 가게별 점수·백분위 (관리번호, 점수, 백분위) | build_scores (준혁) |
+| reports | 오류 신고 (관리번호, 종류, 내용, 신고시각) | routers/report.py (준구) |
+
+## 팀 약속
+- 가게 = **관리번호**. 구청·식약처 자료의 인허가번호는 `license_map` 으로 관리번호로 바꿔서 연결
+- 날짜 `YYYY-MM-DD`, 구 이름은 `강동구` 처럼 '구'까지
+- 서비스는 coverage 의 14개 구, 처분일 `2024-01-01` 이후만 (`db.START`)
+- 위생 관련 기록만 (`violations.위생 = 1`)
+- **API로 절대 내보내지 않음**: `violations.원문`, 대표자, 사업자등록번호
+- SQL 값은 꼭 `?` 로 (`query('... WHERE 구 = ?', (gu,))`)
+- DB 경로는 `db.py` 에서만
+- 응답 JSON 형식을 바꾸면 태훈형에게 먼저 공유
+
+## 작업 방법 (브랜치 → PR)
+```
+main      최종본 (발표·배포용)          ← develop 이 안정되면 태훈형이 합침
+develop   개발 중 합치는 곳              ← 각자 PR 은 여기로
+feature/* 각자 작업 브랜치
+```
+```bash
+git checkout develop && git pull
+git checkout -b feature/기능이름     # 예: feature/search
+# 작업 → 커밋
+git push origin feature/기능이름
+```
+깃허브에서 Pull Request (**base: develop** ← compare: feature/기능이름) → **작성자가 직접 확인하고 머지**
+(PR 은 나중에 무엇이 언제 바뀌었는지 찾고 되돌리기 쉽게 남기는 기록)
+⚠️ main·develop 에 직접 push 하지 않기 (무료 private 레포라 설정으로 막을 수 없어서 약속으로 지킴)
+
+머지 전 스스로 확인
+- [ ] 내 파일만 고쳤나
+- [ ] DB·엑셀·CSV·키가 안 들어갔나 (`git status` 로 확인)
+- [ ] 원문·대표자를 내보내지 않나

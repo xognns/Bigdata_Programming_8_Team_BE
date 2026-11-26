@@ -1,0 +1,24 @@
+# ⚠️ 데이터는 절대 깃허브에 올리지 않는다 (정보공개청구 자료·가게 이름·DB)
+data/
+*.db
+*.sqlite
+*.csv
+*.xls
+*.xlsx
+*.pkl
+*.json
+*.zip
+
+# 키·비밀번호
+keys.txt
+.env
+*.key
+
+# 파이썬·IDE
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store
