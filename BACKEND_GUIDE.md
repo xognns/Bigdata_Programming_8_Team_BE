@@ -3,7 +3,7 @@
 백엔드 개발과 협업을 위한 가이드입니다.
 
 **백엔드 저장소:** [Bigdata_Programming_8_Team_BE](https://github.com/xognns/Bigdata_Programming_8_Team_BE)  
-**기술 스택:** Python · FastAPI · SQLite · 배포 환경 미정
+**기술 스택:** Python 3.12 · FastAPI · SQLite · 배포 환경 미정
 
 [기준 문서](#기준-문서) · [시작하기](#시작하기) · [브랜치와-pr](#브랜치와-pr) · [커밋](#커밋) · [데이터와-api](#데이터와-api) · [테스트](#테스트)
 
@@ -19,7 +19,7 @@
 
 ## 시작하기
 
-1. Git과 Python을 준비합니다. Python 버전과 구체적인 설치 방법은 저장소 README와 관련 PR에서 확인합니다. Python 가상 환경(`venv`)을 사용하고 의존성은 `pip`과 `requirements.txt`로 관리합니다.
+1. Git과 Python 3.12를 준비합니다. 구체적인 설치 방법은 저장소 README와 관련 PR에서 확인합니다. Python 가상 환경(`venv`)을 사용하고 의존성은 `pip`과 `requirements.txt`로 관리합니다.
 2. 백엔드 저장소를 클론하고 저장소 루트로 이동합니다.
 
    ```bash
@@ -92,3 +92,7 @@ API 키와 DB 비밀번호는 코드나 Git에 넣지 않습니다. 환경변수
 기능을 구현할 때 정상 동작과 주요 오류·경계 조건을 확인하고, PR에 실제 실행한 방법과 결과, 확인하지 못한 범위를 적습니다.
 
 FastAPI 엔드포인트와 데이터 처리 로직은 `pytest`로 자동 테스트를 작성하고, API 변경 시 필요하면 `/docs` 또는 HTTP 클라이언트로 실제 요청·응답도 확인합니다. 데이터 처리 테스트는 실제 데이터와 분리된 임시 SQLite DB를 사용합니다. PR과 `develop` push에 자동 테스트를 실행하는 CI를 도입할 예정입니다.
+
+## 코드 스타일
+
+Python 코드는 PEP 8을 따릅니다.
