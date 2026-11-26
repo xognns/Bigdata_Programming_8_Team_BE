@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,7 +11,7 @@ from api import app
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     test_db = tmp_path / "test.sqlite"
-    with sqlite3.connect(test_db) as connection:
+    with closing(sqlite3.connect(test_db)) as connection:
         connection.executescript(
             """
             CREATE TABLE stores (
