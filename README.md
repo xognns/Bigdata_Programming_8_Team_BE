@@ -25,7 +25,7 @@
 │   ├─ grade.py            점수 계산 (추가 예정)                  준혁
 │   ├─ export_sql.py     ⑥ DB → sql/hygiene.sql.gz (공유용)    병윤
 │   └─ load_sql.py          sql/hygiene.sql.gz → DB (모두 사용)
-├─ sql/hygiene.sql.gz  기존 공유용 SQL 압축 파일
+├─ sql/hygiene.sql.gz  공유용 DB (SQL 을 gzip 압축, 병윤만 커밋)
 └─ data/               ⚠️ 깃허브에 안 올라감 (원본·DB)
 ```
 
@@ -37,7 +37,10 @@ python -m venv .venv
 source .venv/bin/activate          # 윈도우: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
-공병윤이 개인 드라이브로 공유한 DB를 `data/hygiene.db`에 둡니다.
+```bash
+python build/load_sql.py           # sql/hygiene.sql.gz → data/hygiene.db
+```
+`git pull`로 공유 SQL 파일이 바뀌면 위 명령을 다시 실행합니다.
 
 ## 서버 켜기
 ```bash
@@ -63,11 +66,12 @@ python ../build/load_good.py                         # ③
 python ../build/build_kitchen.py                     # ④
 python ../build/build_scores.py                      # ⑤ (설문 후)
 cd ..
+python build/export_sql.py                           # ⑥ 공유용 sql/hygiene.sql.gz 갱신 → 커밋
 ```
-이후 공병윤이 DB를 개인 드라이브로 공유합니다.
-⚠️ ②를 다시 돌리면 DB가 새로 만들어지므로 ③④⑤도 다시 돌려야 함
+⚠️ ②를 다시 돌리면 DB가 새로 만들어지므로 ③④⑤⑥도 다시 돌려야 함
 
-DB와 원본 데이터는 저장소에 추가하지 않고, 병윤이 개인 드라이브로 공유합니다. `sql/hygiene.sql.gz`는 이전 방식으로 이미 저장소에 올라간 파일입니다.
+공유 파일은 DB를 SQL로 내보내 gzip으로 압축한 것입니다. `violations.원문`과 `reports` 테이블은 제외됩니다.
+**`sql/hygiene.sql.gz`는 병윤만 커밋합니다.** 다른 담당자는 스크립트만 PR로 올리고, 병윤이 DB를 다시 만들어 공유 파일을 갱신합니다.
 
 ## DB 표
 | 표 | 내용 | 만드는 파일 |
@@ -112,5 +116,5 @@ git push origin feature/기능이름
 
 머지 전 스스로 확인
 - [ ] 내 파일만 고쳤나
-- [ ] DB·엑셀·CSV·PKL·정보공개청구 자료·키가 포함되지 않았나 (`git status`로 확인)
+- [ ] DB·엑셀·CSV·PKL·정보공개청구 자료·키가 포함되지 않았나 (`git status`로 확인, 공유용 `sql/hygiene.sql.gz`는 병윤만 커밋)
 - [ ] 원문·대표자를 내보내지 않나
