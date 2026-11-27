@@ -15,8 +15,8 @@ def make_db(path, with_scores=False):
         con.executescript(
             """
             CREATE TABLE stores (관리번호 TEXT, 사업장명 TEXT, 구 TEXT, 도로명주소 TEXT, 영업상태 TEXT);
-            CREATE TABLE coverage (구 TEXT);
-            INSERT INTO coverage VALUES ('강동구'), ('광진구');
+            CREATE TABLE coverage (구 TEXT, 자료범위 TEXT);
+            INSERT INTO coverage VALUES ('강동구', '전체'), ('광진구', '과태료 미제공');
             INSERT INTO stores VALUES
                 ('s1', '하나김밥',   '강동구', '주소1', '영업/정상'),
                 ('s2', '김밥',       '강동구', '주소2', '영업/정상'),
@@ -31,6 +31,8 @@ def make_db(path, with_scores=False):
                 """
                 CREATE TABLE scores (관리번호 TEXT, 점수 REAL, 백분위 REAL);
                 INSERT INTO scores VALUES ('s1', 8.5, 92);
+                CREATE TABLE score_evaluated (관리번호 TEXT PRIMARY KEY);
+                INSERT INTO score_evaluated VALUES ('s1'), ('s2'), ('s6');
                 """
             )
         con.commit()
@@ -64,6 +66,7 @@ def test_response_fields_use_camel_case_without_score(client):
         "roadAddress": "주소1",
         "status": "영업/정상",
         "score": None,  # scores 표가 아직 없으면 null
+        "scoreStatus": "DATA_NOT_READY",
     }
 
 
@@ -77,6 +80,23 @@ def test_score_is_attached_when_scores_table_exists(tmp_path, monkeypatch):
 
     scores = {store["storeId"]: store["score"] for store in stores}
     assert scores == {"s1": 8.5, "s2": None, "s3": None}
+    assert {s['storeId']: s['scoreStatus'] for s in stores} == {
+        's1': 'AVAILABLE', 's2': 'NO_SCORABLE_RECORD', 's3': 'DATA_NOT_READY',
+    }
+    with TestClient(app) as test_client:
+        partial = test_client.get('/search', params={'gu': '광진구', 'q': '김밥'}).json()[0]
+    assert partial['scoreStatus'] == 'INSUFFICIENT_COVERAGE'
+
+
+def test_legacy_scores_without_evaluation_are_not_ready(tmp_path, monkeypatch):
+    test_db = tmp_path / 'legacy.sqlite'
+    make_db(test_db, with_scores=True)
+    with sqlite3.connect(test_db) as con:
+        con.execute('DROP TABLE score_evaluated')
+    monkeypatch.setattr(db, 'DB', test_db)
+    with TestClient(app) as test_client:
+        store = test_client.get('/search', params={'gu': '강동구', 'q': '하나'}).json()[0]
+    assert (store['score'], store['scoreStatus']) == (None, 'DATA_NOT_READY')
 
 
 def test_query_is_trimmed(client):

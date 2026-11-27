@@ -77,7 +77,7 @@ def test_empty_weight_raises():
 
 
 @pytest.mark.parametrize('coverage, expected', [
-    ('전체', '기록 없음'),
+    ('전체', '점수 대상 기록 없음'),
     ('과태료 미제공', '판단 불가'),               # POL-SCR-02: 가벼운 위반 자료가 없는 구
     ('영업정지 이상만', '판단 불가'),
     (None, '판단 불가'),                          # 자료범위를 모르는 구
@@ -215,3 +215,14 @@ def test_build_refuses_empty_weights_and_keeps_db_untouched(con):
         build_scores.build(con, {**W, '폐기물 용기': None})
 
     assert not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'scores'").fetchall()
+
+
+def test_failed_rebuild_keeps_previous_scores_and_evaluation(con):
+    build_scores.build(con, W)
+    previous_scores = read_scores(con)
+    previous_evaluated = con.execute('SELECT 관리번호 FROM score_evaluated ORDER BY 관리번호').fetchall()
+    con.execute("INSERT INTO stores VALUES ('full-low', '강동구', '영업/정상')")
+    with pytest.raises(sqlite3.IntegrityError):
+        build_scores.build(con, W)
+    assert read_scores(con) == previous_scores
+    assert con.execute('SELECT 관리번호 FROM score_evaluated ORDER BY 관리번호').fetchall() == previous_evaluated

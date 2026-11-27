@@ -14,14 +14,18 @@
 # ─────────────────────────────────────────────────────────────
 from fastapi import APIRouter, HTTPException, Query
 from db import query, has_table, service_gu
+from score_status import score_status
 
 router = APIRouter()
 
 # 점수 표(scores)는 준혁이 설문 끝나고 만듦 → 표가 있을 때만 붙이고, 없으면 score 는 null
 WITH_SCORE = '''
     SELECT s.관리번호 AS storeId, s.사업장명 AS name, s.도로명주소 AS roadAddress,
-           s.영업상태 AS status, sc.점수 AS score
+           s.영업상태 AS status, sc.점수 AS score, c.자료범위 AS coverage,
+           e.관리번호 IS NOT NULL AS evaluated
     FROM stores s LEFT JOIN scores sc ON sc.관리번호 = s.관리번호
+    JOIN coverage c ON c.구 = s.구
+    LEFT JOIN score_evaluated e ON e.관리번호 = s.관리번호
     WHERE s.구 = ? AND s.영업상태 = '영업/정상' AND s.사업장명 LIKE ?
     ORDER BY s.사업장명 = ? DESC, s.사업장명'''
 
@@ -49,5 +53,12 @@ def search(gu: str, q: str = Query(min_length=1)):      # gu·q 가 없거나 q 
         return []
 
     # 3) 검색 (ORDER BY 사업장명 = ? DESC → 상호가 검색어와 똑같으면 1 이라 맨 위로)
-    sql = WITH_SCORE if has_table('scores') else NO_SCORE
-    return query(sql, (gu, f'%{q}%', q))
+    ready = has_table('scores') and has_table('score_evaluated')
+    rows = query(WITH_SCORE if ready else NO_SCORE, (gu, f'%{q}%', q))
+    for row in rows:
+        evaluated = row.pop('evaluated', False)
+        coverage = row.pop('coverage', None)
+        if not evaluated:
+            row['score'] = None
+        row['scoreStatus'] = score_status(row['score'], coverage, evaluated)
+    return rows
