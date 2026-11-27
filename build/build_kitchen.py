@@ -3,6 +3,7 @@
 #
 # 규칙 (앞서 은평·금천 분석에서 쓴 기준과 같음)
 #   1. 도로명주소에 '○○호'까지 있는 가게만 본다 (호수가 없으면 건물 전체라서 같은 주방인지 모름)
+#      지하철 '2호선', 건물 '1호관'·'3호동'은 호수로 보지 않는다
 #   2. 주소가 글자 그대로 같으면(띄어쓰기 무시) 같은 공간 = 같은 주방 후보
 #   3. 그중 지금 영업 중이고, 상호가 서로 '다른 브랜드'인 가게가 2곳 이상이면 샵인샵
 #      (이름이 비슷하면 같은 브랜드로 봄: '김밥천국'과 '김밥천국 후암점' → 같은 브랜드, 샵인샵 아님)
@@ -17,7 +18,7 @@ con = sqlite3.connect('hygiene.db')
 
 def kitchen_key(addr):
     """'서울특별시 마포구 ○○로 12, 1층 101호 (합정동)' → 띄어쓰기 없앤 주소. 호수가 없으면 None"""
-    if not addr or not re.search(r'\d+호', addr): return None
+    if not addr or not re.search(r'\d+호(?![선관동])', addr): return None   # '2호선'·'1호관'·'3호동'은 호수 아님 (routers/kitchen.py 와 같은 규칙)
     return re.sub(r'\s+', '', addr)
 
 def clean_name(s):
