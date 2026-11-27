@@ -9,6 +9,7 @@
 #   - 접수된 신고는 '검토 중' 상태로 저장 → 팀이 확인 후 수정
 #   - 신고자 이름·연락처 같은 개인정보는 받지 않음
 #   - 값은 꼭 ? 로 넘기기
+#   - 요청·응답 키는 영어 camelCase (가게 상세 API 와 같은 형식), 값은 한글 그대로
 # ─────────────────────────────────────────────────────────────
 from datetime import datetime, timedelta, timezone
 
@@ -38,15 +39,16 @@ CREATE_REPORTS = '''
 
 class Report(BaseModel):
     """프론트가 보내는 신고 내용 (JSON)"""
-    store_id: str          # 관리번호
+    storeId: str           # 관리번호 (다른 API 응답의 storeId 와 같은 이름)
     kind: str              # '상호 연결' / '위반 기록' / '인증 정보'
     content: str           # 신고 내용
 
 
 @router.post('/report')
 def report(r: Report):
-    """응답 예: {'접수': True}"""
-    store_id = r.store_id.strip()
+    """요청 예: {'storeId': '3240000-101-2019-00012', 'kind': '위반 기록', 'content': '...'}
+    응답 예: {'received': True}"""
+    store_id = r.storeId.strip()
     content = r.content.strip()
 
     # 1) 입력값 확인
@@ -67,4 +69,4 @@ def report(r: Report):
         'INSERT INTO reports (관리번호, 종류, 내용, 신고시각) VALUES (?, ?, ?, ?)',
         (store_id, r.kind, content, datetime.now(KST).isoformat(timespec='seconds')),
     )
-    return {'접수': True}
+    return {'received': True}

@@ -39,7 +39,7 @@ def saved_reports(path):
 
 
 def valid_body(**changes):
-    body = {'store_id': 'test-1', 'kind': '위반 기록', 'content': '처분일이 실제와 달라요.'}
+    body = {'storeId': 'test-1', 'kind': '위반 기록', 'content': '처분일이 실제와 달라요.'}
     body.update(changes)
     return body
 
@@ -48,7 +48,7 @@ def test_report_is_saved_with_review_status(client, test_db):
     response = client.post('/report', json=valid_body())
 
     assert response.status_code == 200
-    assert response.json() == {'접수': True}
+    assert response.json() == {'received': True}
     rows = saved_reports(test_db)
     assert len(rows) == 1
     assert rows[0]['관리번호'] == 'test-1'
@@ -93,7 +93,7 @@ def test_too_long_content_is_rejected(client):
 
 
 def test_unknown_store_returns_404_and_saves_nothing(client, test_db):
-    response = client.post('/report', json=valid_body(store_id='missing'))
+    response = client.post('/report', json=valid_body(storeId='missing'))
 
     assert response.status_code == 404
     assert response.json()['detail'] == '해당 상호가 없습니다.'
@@ -103,7 +103,14 @@ def test_unknown_store_returns_404_and_saves_nothing(client, test_db):
 
 
 def test_missing_field_returns_422(client):
-    response = client.post('/report', json={'store_id': 'test-1', 'kind': '위반 기록'})
+    response = client.post('/report', json={'storeId': 'test-1', 'kind': '위반 기록'})
+
+    assert response.status_code == 422
+
+
+def test_old_snake_case_key_is_rejected(client):
+    response = client.post(
+        '/report', json={'store_id': 'test-1', 'kind': '위반 기록', 'content': '내용'})
 
     assert response.status_code == 422
 
