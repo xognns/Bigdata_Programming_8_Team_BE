@@ -22,17 +22,16 @@ W = {
 
 
 # ── grade.py: 점수 ──
-@pytest.mark.parametrize('records, score, expected_label', [
-    ([('폐기물 용기', '2025-04-01')], 3.0, '관심'),
-    ([('이물: 비닐·플라스틱·머리카락·벌레 등', '2025-04-01')], 6.0, '주의'),
-    ([('이물: 금속·유리 등', '2025-04-01')], 8.5, '경고'),
-    ([('조리장 위생불량·불결', '2025-04-01'), ('조리장 위생불량·불결', '2025-09-01')], 10.0, '경고'),
+@pytest.mark.parametrize('records, score', [
+    ([('폐기물 용기', '2025-04-01')], 3.0),
+    ([('이물: 비닐·플라스틱·머리카락·벌레 등', '2025-04-01')], 6.0),
+    ([('이물: 금속·유리 등', '2025-04-01')], 8.5),
+    ([('조리장 위생불량·불결', '2025-04-01'), ('조리장 위생불량·불결', '2025-09-01')], 10.0),
     ([('폐기물 용기', '2025-04-01'), ('위생모·마스크·위생복', '2025-04-01'),
-      ('건강진단 미실시', '2025-04-01')], 11.0, '경고'),
+      ('건강진단 미실시', '2025-04-01')], 11.0),
 ])
-def test_score_matches_notion_examples(records, score, expected_label):
+def test_score_matches_notion_examples(records, score):
     assert grade.store_score(records, W) == score
-    assert grade.label(score) == expected_label
 
 
 def test_repeat_is_doubled_once_even_for_three_or_more():
@@ -65,7 +64,6 @@ def test_excluded_categories_do_not_count():
 
 def test_no_records_means_no_score():
     assert grade.store_score([], W) is None
-    assert grade.label(None) is None
 
 
 def test_unknown_category_raises():
@@ -78,11 +76,32 @@ def test_empty_weight_raises():
         grade.store_score([('폐기물 용기', '2025-01-01')], {'폐기물 용기': None})
 
 
-@pytest.mark.parametrize('score, expected', [
-    (0, '관심'), (3.99, '관심'), (4, '주의'), (6.99, '주의'), (7, '경고'), (20, '경고'),
+@pytest.mark.parametrize('coverage, expected', [
+    ('전체', '기록 없음'),
+    ('과태료 미제공', '판단 불가'),               # POL-SCR-02: 가벼운 위반 자료가 없는 구
+    ('영업정지 이상만', '판단 불가'),
+    (None, '판단 불가'),                          # 자료범위를 모르는 구
 ])
-def test_label_boundaries(score, expected):
-    assert grade.label(score) == expected
+def test_no_score_reason_separates_no_record_from_unknown(coverage, expected):
+    assert grade.no_score_reason(coverage) == expected
+
+
+def test_survey_weights_are_minmax_scaled_to_1_10():
+    # 설문 평균(1~5점)을 민맥스 1~10 으로 바꾼 값: 가장 덜 꺼리는 위반 1점, 가장 꺼리는 위반 10점
+    assert not grade.missing_weights()
+    assert min(grade.WEIGHTS.values()) == 1.0
+    assert max(grade.WEIGHTS.values()) == 10.0
+    assert grade.WEIGHTS['위생모·마스크·위생복'] == 1.0
+    assert grade.WEIGHTS['해충·설치류'] == 10.0
+
+
+def test_survey_part_b_direction_matches_weights():
+    # 설문 파트 B: 다수 응답과 가중치 합의 방향이 같아야 한다
+    w = grade.WEIGHTS
+    b1 = w['폐기물 용기'] + w['위생모·마스크·위생복'] + w['건강진단 미실시']
+    b3 = w['위생모·마스크·위생복'] + w['건강진단 미실시']
+    assert w['이물: 금속·유리 등'] > b1                                  # B1: 이물 쪽 45명 / 반대 18명
+    assert w['이물: 비닐·플라스틱·머리카락·벌레 등'] > b3                # B3: 이물 쪽 50명 / 반대 14명
 
 
 def test_weights_cover_every_scored_category_in_classifier():
@@ -196,11 +215,3 @@ def test_build_refuses_empty_weights_and_keeps_db_untouched(con):
         build_scores.build(con, {**W, '폐기물 용기': None})
 
     assert not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'scores'").fetchall()
-
-
-def test_default_weights_are_still_waiting_for_survey(con):
-    # 설문 평균을 WEIGHTS 에 넣으면 이 테스트를 지운다 (그 전에는 기본값으로 점수가 만들어지면 안 됨)
-    if not grade.missing_weights():
-        pytest.skip('WEIGHTS 입력 완료')
-    with pytest.raises(ValueError, match='설문 평균'):
-        build_scores.build(con)
