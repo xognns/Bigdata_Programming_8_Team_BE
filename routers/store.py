@@ -41,13 +41,12 @@ def store(store_id: str):
                   (store_id,))
         score = s[0] if s else None
 
-    # 4) 좋은 기록: 지정일·만료일도 보냄 (태훈형 추가). 만료일이 없으면 유효로 처리
+    # 4) 좋은 기록: 아직 유효한 것만 보냄 (11-27 팀 결정: 만료된 위생등급은 안 보여줌)
+    #    유효 = 만료일이 없거나 오늘 이후. 지정일·만료일도 같이 보냄 (태훈형 추가)
     good = query('''
-        SELECT 종류 AS kind, 등급 AS grade, 지정일 AS startDate, 만료일 AS endDate,
-               (만료일 IS NULL OR 만료일 >= date('now')) AS valid
-        FROM good_records WHERE 관리번호 = ?''', (store_id,))
-    for g in good:
-        g['valid'] = bool(g['valid'])      # SQLite 는 참/거짓을 1/0 으로 줌 → true/false 로
+        SELECT 종류 AS kind, 등급 AS grade, 지정일 AS startDate, 만료일 AS endDate
+        FROM good_records
+        WHERE 관리번호 = ? AND (만료일 IS NULL OR 만료일 >= date('now'))''', (store_id,))
 
     return {
         'store': info[0],
