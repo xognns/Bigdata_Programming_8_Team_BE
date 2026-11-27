@@ -21,8 +21,8 @@
 │   ├─ match_disp_fn.py     주소·상호 다듬기 (공용)              병윤
 │   ├─ load_good.py      ③ 좋은 기록 연결                       준혁
 │   ├─ build_kitchen.py  ④ 샵인샵 주방키                        혜승
-│   ├─ build_scores.py   ⑤ 점수·백분위 (설문 후 추가)           준혁
-│   ├─ grade.py            점수 계산 (추가 예정)                  준혁
+│   ├─ build_scores.py   ⑤ 점수·백분위 (설문 평균 입력 후 실행)   준혁
+│   ├─ grade.py            점수 계산 규칙·가중치 (WEIGHTS)        준혁
 │   ├─ export_sql.py     ⑥ DB → sql/hygiene.sql.gz (공유용)    병윤
 │   └─ load_sql.py          sql/hygiene.sql.gz → DB (모두 사용)
 ├─ sql/hygiene.sql.gz  공유용 DB (SQL 을 gzip 압축, 병윤만 커밋)
