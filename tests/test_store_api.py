@@ -36,7 +36,8 @@ def client(tmp_path, monkeypatch):
                 ('test-1', '2024-04-01', '과태료', '기타', '테스트', 0, '무관한 원문');
             INSERT INTO good_records VALUES
                 ('test-1', '위생등급', '우수', '2024-01-01', '2000-01-01'),
-                ('test-1', '모범음식점', NULL, '2024-02-01', NULL);
+                ('test-1', '모범음식점', NULL, '2024-02-01', NULL),
+                ('test-2', '위생등급', '매우우수', '2025-01-01', '2999-12-31');
             """
         )
     monkeypatch.setattr(db, "DB", test_db)
@@ -56,9 +57,18 @@ def test_store_returns_only_relevant_records_without_original_text(client):
         {'date': '2024-03-01', 'action': '시정명령', 'reason': '위생', 'source': '테스트', 'nth': 1},
     ]
     assert '비공개 원문' not in response.text
+    # 만료된 위생등급(만료일 2000-01-01)은 빠지고, 만료일 없는 것만 남음
     assert body['goodRecords'] == [
-        {'kind': '위생등급', 'grade': '우수', 'startDate': '2024-01-01', 'endDate': '2000-01-01', 'valid': False},
-        {'kind': '모범음식점', 'grade': None, 'startDate': '2024-02-01', 'endDate': None, 'valid': True},
+        {'kind': '모범음식점', 'grade': None, 'startDate': '2024-02-01', 'endDate': None},
+    ]
+
+
+def test_store_shows_good_record_until_expiry_date(client):
+    # 만료일이 아직 안 지난 위생등급은 보여줌
+    body = client.get('/store/test-2').json()
+
+    assert body['goodRecords'] == [
+        {'kind': '위생등급', 'grade': '매우우수', 'startDate': '2025-01-01', 'endDate': '2999-12-31'},
     ]
 
 
