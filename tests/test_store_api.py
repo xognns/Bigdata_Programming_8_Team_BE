@@ -27,7 +27,8 @@ def client(tmp_path, monkeypatch):
                 관리번호 TEXT, 종류 TEXT, 등급 TEXT, 지정일 TEXT, 만료일 TEXT
             );
             INSERT INTO stores VALUES
-                ('test-1', '테스트 식당', '한식', '강동구', '주소', NULL, '영업');
+                ('test-1', '테스트 식당', '한식', '강동구', '주소', NULL, '영업'),
+                ('test-2', '깨끗한 식당', '분식', '강동구', '주소2', '지번2', '영업');
             INSERT INTO coverage VALUES ('강동구', '전체', '테스트');
             INSERT INTO violations VALUES
                 ('test-1', '2024-03-01', '시정명령', '위생', '테스트', 1, '비공개 원문'),
@@ -48,15 +49,42 @@ def test_store_returns_only_relevant_records_without_original_text(client):
 
     assert response.status_code == 200
     body = response.json()
-    assert body['가게']['상호'] == '테스트 식당'
-    assert len(body['위반기록']) == 1
-    assert body['위반기록'][0]['처분일'] == '2024-03-01'
-    assert '원문' not in body['위반기록'][0]
-    assert '비공개 원문' not in response.text
-    assert body['좋은기록'] == [
-        {'종류': '위생등급', '등급': '우수', '지정일': '2024-01-01', '만료일': '2000-01-01', '유효': 0},
-        {'종류': '모범음식점', '등급': None, '지정일': '2024-02-01', '만료일': None, '유효': 1},
+    assert body['store']['name'] == '테스트 식당'
+    assert body['hasHistory'] is True
+    # 위생 관련 + 2024-01-01 이후 1건만 (2023년 것, 위생 무관한 것은 빠짐)
+    assert body['violations'] == [
+        {'date': '2024-03-01', 'action': '시정명령', 'reason': '위생', 'source': '테스트', 'nth': 1},
     ]
+    assert '비공개 원문' not in response.text
+    assert body['goodRecords'] == [
+        {'kind': '위생등급', 'grade': '우수', 'startDate': '2024-01-01', 'endDate': '2000-01-01', 'valid': False},
+        {'kind': '모범음식점', 'grade': None, 'startDate': '2024-02-01', 'endDate': None, 'valid': True},
+    ]
+
+
+def test_store_fields_use_camel_case(client):
+    body = client.get('/store/test-2').json()
+
+    assert body['store'] == {
+        'storeId': 'test-2',
+        'name': '깨끗한 식당',
+        'businessType': '분식',
+        'gu': '강동구',
+        'roadAddress': '주소2',
+        'lotAddress': '지번2',
+        'status': '영업',
+        'coverage': '전체',
+        'coverageNote': '테스트',
+    }
+    assert set(body) == {'store', 'score', 'hasHistory', 'violations', 'goodRecords', 'notice'}
+
+
+def test_store_without_violations_has_no_history_and_no_score(client):
+    body = client.get('/store/test-2').json()
+
+    assert body['hasHistory'] is False
+    assert body['violations'] == []
+    assert body['score'] is None
 
 
 def test_store_returns_404_for_unknown_id(client):
