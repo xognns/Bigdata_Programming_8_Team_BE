@@ -8,6 +8,7 @@
 # ─────────────────────────────────────────────────────────────
 from fastapi import APIRouter, HTTPException
 from db import query, has_table, START
+from score_status import score_status
 
 router = APIRouter(tags=['가게 상세 (병윤)'])
 
@@ -36,7 +37,10 @@ def store(store_id: str):
 
     # 3) 점수: 준혁의 scores 표 (설문 끝나고 생김). 아직 없거나 기록이 없으면 None
     score = None
-    if violations and has_table('scores'):
+    evaluated = False
+    if has_table('scores') and has_table('score_evaluated'):
+        evaluated = bool(query('SELECT 1 FROM score_evaluated WHERE 관리번호 = ?', (store_id,)))
+    if evaluated:
         s = query('SELECT 점수 AS score, 백분위 AS percentile FROM scores WHERE 관리번호 = ?',
                   (store_id,))
         score = s[0] if s else None
@@ -51,6 +55,7 @@ def store(store_id: str):
     return {
         'store': info[0],
         'score': score,                                   # {'score': 8.5, 'percentile': 92} 또는 None
+        'scoreStatus': score_status(score['score'] if score else None, info[0]['coverage'], evaluated),
         'hasHistory': bool(violations),                   # 위반 기록이 1건이라도 있으면 true
         'violations': violations,
         'goodRecords': good,

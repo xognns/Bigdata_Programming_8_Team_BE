@@ -86,7 +86,7 @@ def test_store_fields_use_camel_case(client):
         'coverage': '전체',
         'coverageNote': '테스트',
     }
-    assert set(body) == {'store', 'score', 'hasHistory', 'violations', 'goodRecords', 'notice'}
+    assert set(body) == {'store', 'score', 'scoreStatus', 'hasHistory', 'violations', 'goodRecords', 'notice'}
 
 
 def test_store_without_violations_has_no_history_and_no_score(client):
@@ -95,6 +95,7 @@ def test_store_without_violations_has_no_history_and_no_score(client):
     assert body['hasHistory'] is False
     assert body['violations'] == []
     assert body['score'] is None
+    assert body['scoreStatus'] == 'DATA_NOT_READY'
 
 
 def test_store_returns_404_for_unknown_id(client):

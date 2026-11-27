@@ -12,7 +12,7 @@
 #   - 점수   : 14개 구 모두 계산
 #   - 백분위 : 자료범위가 '전체'인 구의 가게끼리만 계산. 나머지 구는 NULL
 #              (영업정지 이상만 받은 구는 가벼운 위반이 빠져 점수가 낮게 나오므로 섞지 않음)
-#   - scores 표에 없는 가게: 화면에서 '기록 없음' 또는 '판단 불가' → grade.no_score_reason (POL-SCR-02)
+#   - 계산 완료 대상은 score_evaluated에 저장한다. 점수 없는 대상은 자료 범위에 따라 표시한다.
 # ─────────────────────────────────────────────────────────────
 import sqlite3
 import sys
@@ -60,15 +60,25 @@ def build(con, weights=None, start=db.START):
     rank = percentiles({k: v for k, v in scores.items() if k in full})
 
     rows = [(k, v, rank.get(k)) for k, v in sorted(scores.items())]
-    con.executescript('''
-        DROP TABLE IF EXISTS scores;
-        CREATE TABLE scores(
+    # 계산 대상 전체를 함께 저장해 계산하지 않은 가게와 점수 대상 기록이 없는 가게를 구분한다.
+    # 두 표는 같은 트랜잭션으로 교체하므로 실패 시 이전 결과가 유지된다.
+    con.execute('SAVEPOINT score_rebuild')
+    try:
+        con.execute('DROP TABLE IF EXISTS scores')
+        con.execute('''CREATE TABLE scores(
           관리번호 TEXT PRIMARY KEY,   -- 가게
           점수 REAL,                   -- 높을수록 좋지 않은 방향
-          백분위 REAL);                -- '전체' 구 가게 중 점수가 이 가게 이하인 비율(%). 그 외 구는 NULL
-    ''')
-    con.executemany('INSERT INTO scores VALUES (?,?,?)', rows)
-    con.commit()
+          백분위 REAL)''')             # '전체' 구 외에는 NULL
+        con.executemany('INSERT INTO scores VALUES (?,?,?)', rows)
+        con.execute('DROP TABLE IF EXISTS score_evaluated')
+        con.execute('CREATE TABLE score_evaluated(관리번호 TEXT PRIMARY KEY)')
+        con.execute('''INSERT INTO score_evaluated SELECT s.관리번호 FROM stores s
+                       JOIN coverage c ON c.구 = s.구 WHERE s.영업상태 = ?''', (OPEN,))
+        con.execute('RELEASE SAVEPOINT score_rebuild')
+    except Exception:
+        con.execute('ROLLBACK TO SAVEPOINT score_rebuild')
+        con.execute('RELEASE SAVEPOINT score_rebuild')
+        raise
     return rows
 
 

@@ -82,7 +82,19 @@ python build/export_sql.py                           # ⑥ 공유용 sql/hygiene
 | coverage | 서비스 14개 구별 자료 범위 (전체 / 과태료 미제공 / 영업정지 이상만) | build_db |
 | good_records | 좋은 기록 (위생등급·모범음식점) | load_good |
 | scores | 가게별 점수·백분위 (관리번호, 점수, 백분위) | build_scores (준혁) |
+| score_evaluated | 점수 계산을 완료한 가게 목록 | build_scores (준혁) |
 | reports | 오류 신고 (관리번호, 종류, 내용, 신고시각) | routers/report.py (준구) |
+
+검색 결과와 가게 상세의 `scoreStatus`는 다음 값을 사용합니다.
+
+| 값 | 의미 |
+|---|---|
+| `AVAILABLE` | 점수 계산 결과가 있음 |
+| `NO_SCORABLE_RECORD` | 자료범위가 전체이고 점수 대상 기록이 없음 |
+| `INSUFFICIENT_COVERAGE` | 자료범위가 전체가 아니고 점수 대상 기록이 없음 |
+| `DATA_NOT_READY` | 점수 계산이 완료되지 않았거나 해당 가게가 계산 대상에 포함되지 않음 |
+
+`NO_SCORABLE_RECORD`는 위반 기록이 전혀 없거나 현재 위생 상태가 양호하다는 뜻이 아닙니다. 점수에서 제외된 기록은 상세에서 별도로 제공합니다. 기존 공유 DB에는 계산 완료 정보가 없을 수 있으므로 병윤이 `build/build_scores.py`를 다시 실행해 공유 SQL을 갱신해야 합니다. DB를 새로 만들거나 점수 산정에 사용하는 자료를 변경한 뒤에도 점수를 다시 계산합니다.
 
 ## 팀 약속
 - 가게 = **관리번호**. 구청·식약처 자료의 인허가번호는 `license_map` 으로 관리번호로 바꿔서 연결
