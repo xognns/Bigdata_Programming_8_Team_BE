@@ -71,19 +71,57 @@ def test_at_most_ten_suggestions(tmp_path, monkeypatch):
     assert names == [f"만두{i:02d}호점" for i in range(10)]
 
 
+def test_korean_names_come_first_then_english_then_others(tmp_path, monkeypatch):
+    test_db = tmp_path / "order.sqlite"
+    make_db(test_db, extra_stores=[
+        ("o1", "119 우동"), ("o2", "(주)우동나라"), ("o3", "bob우동"), ("o4", "Apple우동"),
+        ("o5", "하늘우동"), ("o6", "가람우동"), ("o7", "나루 우동"), ("o8", "ㄱ우동"),
+    ])
+    monkeypatch.setattr(db, "DB", test_db)
+
+    with TestClient(app) as test_client:
+        names = suggest(test_client, "강동구", "우동").json()
+
+    assert names == [
+        "ㄱ우동", "가람우동", "나루 우동", "하늘우동",   # 한글: ㄱㄴㄷ순
+        "Apple우동", "bob우동",                          # 영어: ABC순 (대소문자 구분 없음)
+        "(주)우동나라", "119 우동",                      # 숫자·기호
+    ]
+
+
+def test_korean_names_are_not_pushed_out_by_numbers(tmp_path, monkeypatch):
+    # 숫자로 시작하는 상호가 10개 넘게 있어도 한글 상호가 먼저 추천됨
+    test_db = tmp_path / "numbers.sqlite"
+    make_db(test_db, extra_stores=[(f"n{i}", f"{i}번 만두") for i in range(12)] + [("k1", "고향만두")])
+    monkeypatch.setattr(db, "DB", test_db)
+
+    with TestClient(app) as test_client:
+        names = suggest(test_client, "강동구", "만두").json()
+
+    assert len(names) == 10
+    assert names[0] == "고향만두"
+
+
 def test_query_is_trimmed(client):
     assert suggest(client, "강동구", "  떡볶이  ").json() == ["떡볶이"]
 
 
-def test_spaces_in_query_are_ignored(client):
-    # 띄어 써서 입력해도 붙여 쓴 상호가 추천됨
-    assert suggest(client, "강동구", "가나 김밥").json() == ["가나김밥"]
+@pytest.mark.parametrize("q", ["가나 김밥", "엄마손", "손칼국수"])
+def test_different_inner_spacing_is_not_suggested(client, q):
+    # /search 와 같은 규칙: 가운데 띄어쓰기가 상호와 다르면 추천하지 않음
+    assert suggest(client, "강동구", q).json() == []
 
 
-@pytest.mark.parametrize("q", ["엄마손", "엄마 손", "손칼국수", "엄마 손 칼국수"])
-def test_spaces_in_store_name_are_ignored(client, q):
-    # 붙여 써서 입력해도 띄어 쓴 상호가 추천되고, 상호명은 DB 에 있는 그대로 나감
+@pytest.mark.parametrize("q", ["엄마 손", "손 칼국수", " 엄마 손 칼국수 "])
+def test_same_inner_spacing_is_suggested(client, q):
     assert suggest(client, "강동구", q).json() == ["엄마 손 칼국수"]
+
+
+def test_every_suggestion_is_found_by_search(client):
+    # 추천에 뜬 상호를 그대로 검색하면 반드시 결과가 있어야 함
+    for name in suggest(client, "강동구", "김밥").json():
+        found = client.get("/search", params={"gu": "강동구", "q": name}).json()
+        assert name in [store["name"] for store in found]
 
 
 @pytest.mark.parametrize("q", ["", "   "])
