@@ -4,7 +4,7 @@
 # 사용 (data 폴더에서):  python ../build/build_scores.py
 #        (레포 맨 위에서):  python build/build_scores.py      ← data/hygiene.db 를 씀
 #   - scores 표를 "새로" 만든다 (실행할 때마다 처음부터)
-#   - 먼저 필요: build/grade.py 의 WEIGHTS 에 설문 평균 입력 (비어 있으면 멈춤)
+#   - 가중치: build/grade.py 의 WEIGHTS (설문 평균을 민맥스 1~10 으로 스케일링한 값)
 #
 # 규칙 (정책정의서 POL-SCR-01, 계산은 grade.py)
 #   - 대상 기록: 위생 관련(위생 = 1) + 가게에 연결됨 + 처분일 2024-01-01 이후 (db.START)
@@ -12,6 +12,7 @@
 #   - 점수   : 14개 구 모두 계산
 #   - 백분위 : 자료범위가 '전체'인 구의 가게끼리만 계산. 나머지 구는 NULL
 #              (영업정지 이상만 받은 구는 가벼운 위반이 빠져 점수가 낮게 나오므로 섞지 않음)
+#   - scores 표에 없는 가게: 화면에서 '기록 없음' 또는 '판단 불가' → grade.no_score_reason (POL-SCR-02)
 # ─────────────────────────────────────────────────────────────
 import sqlite3
 import sys
@@ -22,10 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))                 # db.py (START, DB 경로) 를 불러오기 위해
 
 import db                                                            # noqa: E402
-from grade import WEIGHTS, missing_weights, percentiles, store_score  # noqa: E402
+from grade import FULL, WEIGHTS, missing_weights, percentiles, store_score  # noqa: E402
 
 OPEN = '영업/정상'                             # stores.영업상태 값 (행안부 인허가 자료 표기)
-FULL = '전체'                                  # coverage.자료범위 값: 과태료·시정명령·영업정지 이상 모두 받은 구
 
 
 def build(con, weights=None, start=db.START):
