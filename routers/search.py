@@ -9,6 +9,7 @@
 #   - 결과 개수 제한 없음
 #   - 검색어 앞뒤 공백은 지우고 검색
 #   - 결과 없으면 빈 목록 [] → 프론트가 "해당 상호가 없습니다." 를 띄움
+#   - 지도 표시용 위도·경도 lat·lng (build/build_coords.py 가 채움). 좌표가 없는 가게는 null
 #   - 응답 키는 영어 camelCase (노션 API 명세 예시 형식)
 #   - 값은 꼭 ? 로 넘기기 (SQL 인젝션 방지)
 # ─────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ router = APIRouter()
 # 점수 표(scores)는 준혁이 설문 끝나고 만듦 → 표가 있을 때만 붙이고, 없으면 score 는 null
 WITH_SCORE = '''
     SELECT s.관리번호 AS storeId, s.사업장명 AS name, s.도로명주소 AS roadAddress,
-           s.영업상태 AS status, sc.점수 AS score, c.자료범위 AS coverage,
+           s.영업상태 AS status, s.lat AS lat, s.lng AS lng, sc.점수 AS score, c.자료범위 AS coverage,
            e.관리번호 IS NOT NULL AS evaluated
     FROM stores s LEFT JOIN scores sc ON sc.관리번호 = s.관리번호
     JOIN coverage c ON c.구 = s.구
@@ -31,7 +32,7 @@ WITH_SCORE = '''
 
 NO_SCORE = '''
     SELECT s.관리번호 AS storeId, s.사업장명 AS name, s.도로명주소 AS roadAddress,
-           s.영업상태 AS status, NULL AS score
+           s.영업상태 AS status, s.lat AS lat, s.lng AS lng, NULL AS score
     FROM stores s
     WHERE s.구 = ? AND s.영업상태 = '영업/정상' AND s.사업장명 LIKE ?
     ORDER BY s.사업장명 = ? DESC, s.사업장명'''
@@ -41,7 +42,8 @@ NO_SCORE = '''
 def search(gu: str, q: str = Query(min_length=1)):      # gu·q 가 없거나 q 가 빈 글자면 FastAPI 가 422
     """응답 예:
     [{'storeId': '3240000-101-2019-00012', 'name': '○○김밥', 'roadAddress': '서울특별시 강동구 ...',
-      'status': '영업/정상', 'score': None}, ...]"""
+      'status': '영업/정상', 'lat': 37.530091, 'lng': 127.123688, 'score': None,
+      'scoreStatus': 'NO_SCORABLE_RECORD'}, ...]"""
     # 1) 서비스 14개 구가 아니면 400
     if gu not in service_gu():
         raise HTTPException(400, '서비스 지역이 아닙니다.')

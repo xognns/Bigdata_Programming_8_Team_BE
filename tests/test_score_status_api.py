@@ -29,13 +29,15 @@ def test_search_and_detail_distinguish_calculation_states(tmp_path, monkeypatch)
             INSERT INTO violations VALUES
                 ('scored', '폐기물 용기', '2025-01-01', 1, '과태료', '테스트'),
                 ('excluded', '위생교육 미이수', '2025-01-01', 1, '과태료', '테스트');
+            ALTER TABLE stores ADD COLUMN lat REAL;   -- 지도 좌표 칸 (build_coords.py)
+            ALTER TABLE stores ADD COLUMN lng REAL;
         ''')
     monkeypatch.setattr(db, 'DB', path)
     with TestClient(app) as client:
         assert client.get('/store/excluded').json()['scoreStatus'] == 'DATA_NOT_READY'
         with sqlite3.connect(path) as con:
             build_scores.build(con)
-            con.execute("INSERT INTO stores VALUES ('new', '가게 신규', '', '전체구', '', '', '영업/정상')")
+            con.execute("INSERT INTO stores VALUES ('new', '가게 신규', '', '전체구', '', '', '영업/정상', NULL, NULL)")
 
         for store_id, expected in [('scored', 'AVAILABLE'), ('excluded', 'NO_SCORABLE_RECORD'),
                                    ('partial', 'INSUFFICIENT_COVERAGE'), ('new', 'DATA_NOT_READY')]:

@@ -38,6 +38,10 @@ def client(tmp_path, monkeypatch):
                 ('test-1', '위생등급', '우수', '2024-01-01', '2000-01-01'),
                 ('test-1', '모범음식점', NULL, '2024-02-01', NULL),
                 ('test-2', '위생등급', '매우우수', '2025-01-01', '2999-12-31');
+            -- 지도 좌표 (build_coords.py 가 채우는 칸). test-2 만 좌표 있음
+            ALTER TABLE stores ADD COLUMN lat REAL;
+            ALTER TABLE stores ADD COLUMN lng REAL;
+            UPDATE stores SET lat = 37.530091, lng = 127.123688 WHERE 관리번호 = 'test-2';
             """
         )
     monkeypatch.setattr(db, "DB", test_db)
@@ -83,6 +87,8 @@ def test_store_fields_use_camel_case(client):
         'roadAddress': '주소2',
         'lotAddress': '지번2',
         'status': '영업',
+        'lat': 37.530091,
+        'lng': 127.123688,
         'coverage': '전체',
         'coverageNote': '테스트',
     }
@@ -96,6 +102,12 @@ def test_store_without_violations_has_no_history_and_no_score(client):
     assert body['violations'] == []
     assert body['score'] is None
     assert body['scoreStatus'] == 'DATA_NOT_READY'
+
+
+def test_store_without_coordinates_has_null_lat_lng(client):
+    store = client.get('/store/test-1').json()['store']
+
+    assert store['lat'] is None and store['lng'] is None
 
 
 def test_store_returns_404_for_unknown_id(client):
