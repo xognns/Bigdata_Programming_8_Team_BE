@@ -10,7 +10,9 @@
 #
 #   공유 파일에서 빼는 것
 #     - violations.원문 : 위반내용 원문 (개인정보가 섞일 수 있음, 분류는 이미 끝남)
-#     - reports 표      : 서버 돌리면서 쌓이는 신고 (각자 컴퓨터 것)
+#   공유 파일에 넣는 것 (11-28 팀 결정)
+#     - reports 표      : 오류 신고. 시연·운영 서버(병윤 맥)에 쌓인 신고를 팀 전체가 같이 봄
+#                         (신고는 이름·연락처를 안 받음. 레포는 private 유지)
 #
 #   ⚠️ 이 파일(sql/hygiene.sql.gz)은 병윤만 커밋 (여러 명이 고치면 충돌남)
 #      좋은 기록·샵인샵·점수 스크립트가 바뀌면 병윤이 다시 돌리고 이 파일을 갱신
@@ -31,7 +33,6 @@ src.close()
 
 # 2) 공유하면 안 되는 것 지우기
 mem.execute('UPDATE violations SET 원문 = NULL')
-mem.execute('DROP TABLE IF EXISTS reports')
 mem.commit()
 
 # 3) SQL 문장으로 내보내서 gzip 압축 (mtime=0 → 내용이 같으면 파일도 똑같이 나옴)

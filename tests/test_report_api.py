@@ -18,8 +18,11 @@ def test_db(tmp_path, monkeypatch):
                 관리번호 TEXT, 사업장명 TEXT, 업태 TEXT, 구 TEXT,
                 도로명주소 TEXT, 지번주소 TEXT, 영업상태 TEXT
             );
+            CREATE TABLE coverage (구 TEXT, 자료범위 TEXT, 설명 TEXT);
+            INSERT INTO coverage VALUES ('강동구', '전체', '테스트');
             INSERT INTO stores VALUES
-                ('test-1', '테스트 식당', '한식', '강동구', '주소', NULL, '영업');
+                ('test-1', '테스트 식당', '한식', '강동구', '주소', NULL, '영업'),
+                ('outside-1', '강남 식당', '한식', '강남구', '주소', NULL, '영업');
             """
         )
     monkeypatch.setattr(db, "DB", path)
@@ -102,6 +105,17 @@ def test_unknown_store_returns_404_and_saves_nothing(client, test_db):
     assert 'reports' not in tables
 
 
+def test_store_outside_service_area_returns_404_and_saves_nothing(client, test_db):
+    # 서울 가게라도 서비스 14개 구(coverage)가 아니면 가게 상세와 같이 404
+    response = client.post('/report', json=valid_body(storeId='outside-1'))
+
+    assert response.status_code == 404
+    assert response.json()['detail'] == '해당 상호가 없습니다.'
+    with closing(sqlite3.connect(test_db)) as connection:
+        tables = {r[0] for r in connection.execute("SELECT name FROM sqlite_master")}
+    assert 'reports' not in tables
+
+
 def test_missing_field_returns_422(client):
     response = client.post('/report', json={'storeId': 'test-1', 'kind': '위반 기록'})
 
@@ -121,4 +135,4 @@ def test_sql_like_content_is_stored_as_plain_text(client, test_db):
 
     assert saved_reports(test_db)[0]['내용'] == tricky
     with closing(sqlite3.connect(test_db)) as connection:
-        assert connection.execute("SELECT COUNT(*) FROM stores").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM stores").fetchone()[0] == 2
