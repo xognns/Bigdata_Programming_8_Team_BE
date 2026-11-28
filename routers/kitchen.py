@@ -8,6 +8,7 @@
 #       shared   : 샵인샵 → stores 에 같은 주방의 다른 상호(영업 중)
 #       none     : 판정했지만 같은 주방의 다른 브랜드 없음 → stores = []
 #       excluded : 판정 제외 (주소에 호수가 없거나 영업 중이 아님) → stores = []
+#   - exclusionReason: MISSING_UNIT / NOT_OPERATING, 제외가 아니면 null
 #   - ⚠️ 관계 상호의 위반 기록은 점수에 넣지 않음. 표시만
 #   - 위반 기록은 위생 = 1, 처분일 >= db.START, 최근 순
 #   - ⚠️ 원문은 내보내지 않음
@@ -50,10 +51,12 @@ def kitchen(store_id: str):
 
     if me['kitchenKey'] is None:
         if me['status'] != '영업/정상':
-            return {'status': 'excluded', 'message': MESSAGE['closed'], 'stores': []}
+            return {'status': 'excluded', 'message': MESSAGE['closed'], 'stores': [],
+                    'exclusionReason': 'NOT_OPERATING'}
         if not UNIT.search(me['address'] or ''):
-            return {'status': 'excluded', 'message': MESSAGE['excluded'], 'stores': []}
-        return {'status': 'none', 'message': MESSAGE['none'], 'stores': []}
+            return {'status': 'excluded', 'message': MESSAGE['excluded'], 'stores': [],
+                    'exclusionReason': 'MISSING_UNIT'}
+        return {'status': 'none', 'message': MESSAGE['none'], 'stores': [], 'exclusionReason': None}
 
     stores = query('''
         SELECT 관리번호 AS storeId, 사업장명 AS name, 도로명주소 AS roadAddress
@@ -67,4 +70,5 @@ def kitchen(store_id: str):
             WHERE 관리번호 = ? AND 위생 = 1 AND 처분일 >= ?
             ORDER BY 처분일 DESC''', (s['storeId'], START))
 
-    return {'status': 'shared', 'message': MESSAGE['shared'], 'stores': stores}
+    return {'status': 'shared', 'message': MESSAGE['shared'], 'stores': stores,
+            'exclusionReason': None}

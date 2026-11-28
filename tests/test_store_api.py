@@ -92,7 +92,8 @@ def test_store_fields_use_camel_case(client):
         'coverage': '전체',
         'coverageNote': '테스트',
     }
-    assert set(body) == {'store', 'score', 'scoreStatus', 'hasHistory', 'violations', 'goodRecords', 'notice'}
+    assert set(body) == {'store', 'score', 'scoreStatus', 'hasHistory', 'violations', 'goodRecords',
+                         'violationStatus', 'certificationStatus', 'reviewPending', 'notice'}
 
 
 def test_store_without_violations_has_no_history_and_no_score(client):
@@ -115,3 +116,45 @@ def test_store_returns_404_for_unknown_id(client):
 
     assert response.status_code == 404
     assert response.json()['detail'] == '해당 상호가 없습니다.'
+
+
+def test_record_status_reflects_only_returned_records(client):
+    first = client.get('/store/test-1').json()
+    second = client.get('/store/test-2').json()
+    assert (first['violationStatus'], first['certificationStatus']) == ('HAS_RECORD', 'HAS_RECORD')
+    assert (second['violationStatus'], second['certificationStatus']) == ('UNVERIFIED', 'HAS_RECORD')
+    assert first['reviewPending'] == {'storeLink': None, 'violations': None, 'certifications': None}
+
+
+def test_review_pending_by_store_and_kind(client):
+    for kind in ('위반 기록', '인증 정보'):
+        assert client.post('/report', json={'storeId': 'test-1', 'kind': kind, 'content': '오류 신고'}).status_code == 200
+    assert client.post('/report', json={'storeId': 'test-2', 'kind': '상호 연결', 'content': '오류 신고'}).status_code == 200
+
+    first = client.get('/store/test-1').json()['reviewPending']
+    second = client.get('/store/test-2').json()['reviewPending']
+    assert first == {'storeLink': False, 'violations': True, 'certifications': True}
+    assert second == {'storeLink': True, 'violations': False, 'certifications': False}
+
+    with sqlite3.connect(db.DB) as con:
+        con.execute("UPDATE reports SET 상태 = '처리 완료' WHERE 관리번호 = ? AND 종류 = ?", ('test-1', '인증 정보'))
+    assert client.get('/store/test-1').json()['reviewPending'] == {
+        'storeLink': False, 'violations': True, 'certifications': False,
+    }
+
+
+def test_missing_record_tables_are_unverified(client):
+    with sqlite3.connect(db.DB) as con:
+        con.execute('DROP TABLE violations')
+        con.execute('DROP TABLE good_records')
+    body = client.get('/store/test-1').json()
+    assert body['violations'] == [] and body['violationStatus'] == 'UNVERIFIED'
+    assert body['goodRecords'] == [] and body['certificationStatus'] == 'UNVERIFIED'
+
+
+def test_only_expired_certification_is_unverified(client):
+    with sqlite3.connect(db.DB) as con:
+        con.execute("DELETE FROM good_records WHERE 관리번호 = ? AND 만료일 IS NULL", ('test-1',))
+    body = client.get('/store/test-1').json()
+    assert body['goodRecords'] == []
+    assert body['certificationStatus'] == 'UNVERIFIED'

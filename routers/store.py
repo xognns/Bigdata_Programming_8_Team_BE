@@ -34,7 +34,7 @@ def store(store_id: str):
                ROW_NUMBER() OVER (PARTITION BY 소분류 ORDER BY 처분일) AS nth
         FROM violations
         WHERE 관리번호 = ? AND 위생 = 1 AND 처분일 >= ?
-        ORDER BY 처분일 DESC''', (store_id, START))
+        ORDER BY 처분일 DESC''', (store_id, START)) if has_table('violations') else []
 
     # 3) 점수: 준혁의 scores 표 (설문 끝나고 생김). 아직 없거나 기록이 없으면 None
     score = None
@@ -51,7 +51,20 @@ def store(store_id: str):
     good = query('''
         SELECT 종류 AS kind, 등급 AS grade, 지정일 AS startDate, 만료일 AS endDate
         FROM good_records
-        WHERE 관리번호 = ? AND (만료일 IS NULL OR 만료일 >= date('now'))''', (store_id,))
+        WHERE 관리번호 = ? AND (만료일 IS NULL OR 만료일 >= date('now'))''', (store_id,)) if has_table('good_records') else []
+
+    # 자료 수집·연결이 완료됐는지 가게별 근거가 없으므로 빈 목록은 미확인으로 표시한다.
+    # 신고는 가게와 종류 단위로만 연결되며 신고 표가 없으면 검토 여부도 미확인이다.
+    review = {'storeLink': None, 'violations': None, 'certifications': None}
+    if has_table('reports'):
+        pending = {r['kind'] for r in query(
+            "SELECT DISTINCT 종류 AS kind FROM reports WHERE 관리번호 = ? AND 상태 = '검토 중'",
+            (store_id,))}
+        review = {
+            'storeLink': '상호 연결' in pending,
+            'violations': '위반 기록' in pending,
+            'certifications': '인증 정보' in pending,
+        }
 
     return {
         'store': info[0],
@@ -59,7 +72,10 @@ def store(store_id: str):
         'scoreStatus': score_status(score['score'] if score else None, info[0]['coverage'], evaluated),
         'hasHistory': bool(violations),                   # 위반 기록이 1건이라도 있으면 true
         'violations': violations,
+        'violationStatus': 'HAS_RECORD' if violations else 'UNVERIFIED',
         'goodRecords': good,
+        'certificationStatus': 'HAS_RECORD' if good else 'UNVERIFIED',
+        'reviewPending': review,
         'notice': '기록 없음은 위반 없음이나 현재 위생 상태가 양호하다는 뜻이 아닙니다. '
                   '점수는 확보된 과거 기록으로 계산한 참고 정보입니다.',
     }
