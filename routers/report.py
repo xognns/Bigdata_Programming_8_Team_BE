@@ -6,6 +6,8 @@
 #   - 로그인 없음. 누구나 신고 가능, 수정 권한은 없음
 #   - 신고 종류: 상호 연결 오류 / 위반 기록 오류 / 인증 정보 오류
 #   - DB 의 reports 표에 저장 (관리번호, 종류, 내용, 신고시각, 상태)
+#     → 병윤이 export_sql.py 로 공유 DB(sql.gz)에 같이 내보냄 (팀 전체가 같은 신고 목록을 봄)
+#   - 서비스 14개 구가 아닌 가게·없는 가게는 404 (가게 상세 API 와 같음)
 #   - 접수된 신고는 '검토 중' 상태로 저장 → 팀이 확인 후 수정
 #   - 신고자 이름·연락처 같은 개인정보는 받지 않음
 #   - 값은 꼭 ? 로 넘기기
@@ -59,8 +61,8 @@ def report(r: Report):
     if len(content) > CONTENT_MAX:
         raise HTTPException(400, f'신고 내용은 {CONTENT_MAX}자 이하로 입력해 주세요.')
 
-    # 2) 신고 대상 상호가 실제로 있는지 확인 (store.py 와 같은 404 문구)
-    if not query('SELECT 1 FROM stores WHERE 관리번호 = ?', (store_id,)):
+    # 2) 신고 대상 상호가 서비스 14개 구(coverage)에 있는지 확인 (store.py 와 같은 기준·문구)
+    if not query('SELECT 1 FROM stores s JOIN coverage c ON c.구 = s.구 WHERE s.관리번호 = ?', (store_id,)):
         raise HTTPException(404, '해당 상호가 없습니다.')
 
     # 3) 저장 ('검토 중' 상태로)

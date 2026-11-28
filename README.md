@@ -72,7 +72,7 @@ python build/export_sql.py                           # ⑥ 공유용 sql/hygiene
 ```
 ⚠️ ②를 다시 돌리면 DB가 새로 만들어지므로 ③④⑤⑥도 다시 돌려야 함
 
-공유 파일은 DB를 SQL로 내보내 gzip으로 압축한 것입니다. `violations.원문`과 `reports` 테이블은 제외됩니다.
+공유 파일은 DB를 SQL로 내보내 gzip으로 압축한 것입니다. `violations.원문`은 제외되고, 오류 신고(`reports`)는 포함됩니다. `load_sql.py`는 내 컴퓨터에만 있던 신고를 지우지 않고 새 DB에 다시 넣습니다.
 **`sql/hygiene.sql.gz`는 병윤만 커밋합니다.** 다른 담당자는 스크립트만 PR로 올리고, 병윤이 DB를 다시 만들어 공유 파일을 갱신합니다.
 
 ## DB 표
