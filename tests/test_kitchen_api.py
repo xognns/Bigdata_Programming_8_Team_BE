@@ -35,6 +35,7 @@ def client(tmp_path, monkeypatch):
                 ('no-unit', '건물가게', '한식', '강동구', '서울특별시 강동구 천호대로 2 (천호동)', NULL, '영업/정상', NULL),
                 ('subway', '역사가게', '분식', '강동구', '서울특별시 강동구 천호대로 지하 3 (천호동, 5호선 역사내)', NULL, '영업/정상', NULL),
                 ('closed', '폐업가게', '한식', '강동구', '서울특별시 강동구 천호대로 4, 1층 101호 (천호동)', NULL, '폐업', NULL),
+                ('closed-no-unit', '폐업호수없음', '한식', '강동구', '서울특별시 강동구 천호대로 4', NULL, '폐업', NULL),
                 ('outside', '다른구가게', '한식', '강남구', '서울특별시 강남구 논현로 1, 1층 101호', NULL, '영업/정상', 'x');
             INSERT INTO violations VALUES
                 ('k-2', '2024-03-01', '과태료', '건강진단 미실시', '정보공개청구', 1, '비공개 원문'),
@@ -55,7 +56,10 @@ def test_kitchen_lists_other_open_stores_with_their_records(client):
     assert response.status_code == 200
     body = response.json()
     assert body['status'] == 'shared'
-    assert set(body) == {'status', 'message', 'stores'}
+    assert set(body) == {'status', 'message', 'stores', 'exclusionReason'}
+    assert body['exclusionReason'] is None
+    assert body['message'] == ('같은 주소(호수까지)에서 영업 중인 다른 상호입니다. '
+                               '이 상호들의 위반 기록은 선택한 가게의 점수에 반영되지 않습니다.')
     # 나 자신과 폐업한 가게는 빠지고, 상호 가나다순
     assert [s['name'] for s in body['stores']] == ['버거가게', '식탁가게']
     burger, table = body['stores']
@@ -82,16 +86,23 @@ def test_kitchen_with_unit_but_no_partner_is_none(client):
 
     assert body['status'] == 'none'
     assert body['stores'] == []
-    assert body['message']
+    assert body['message'] == '같은 주소(호수까지)에서 영업 중인 다른 상호가 확인되지 않았습니다.'
+    assert body['exclusionReason'] is None
 
 
-@pytest.mark.parametrize('store_id', ['no-unit', 'subway', 'closed'])
-def test_kitchen_without_unit_or_not_open_is_excluded(client, store_id):
+@pytest.mark.parametrize('store_id,reason,message', [
+    ('no-unit', 'MISSING_UNIT', '주소에 호수 정보가 없어 같은 공간을 쓰는 상호인지 판단할 수 없습니다.'),
+    ('subway', 'MISSING_UNIT', '주소에 호수 정보가 없어 같은 공간을 쓰는 상호인지 판단할 수 없습니다.'),
+    ('closed', 'NOT_OPERATING', '영업 중이 아닌 가게는 같은 공간을 쓰는 상호를 판단하지 않습니다.'),
+    ('closed-no-unit', 'NOT_OPERATING', '영업 중이 아닌 가게는 같은 공간을 쓰는 상호를 판단하지 않습니다.'),
+])
+def test_kitchen_without_unit_or_not_open_is_excluded(client, store_id, reason, message):
     body = client.get(f'/store/{store_id}/kitchen').json()
 
     assert body['status'] == 'excluded'
     assert body['stores'] == []
-    assert body['message']
+    assert body['message'] == message
+    assert body['exclusionReason'] == reason
 
 
 def test_kitchen_excluded_and_none_have_different_messages(client):
