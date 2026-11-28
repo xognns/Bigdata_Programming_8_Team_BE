@@ -5,7 +5,8 @@
 #   - 모든 가게에 공통인 내용 (가게별 내용은 /store/{id} 의 score)
 #   - 가중치·제외 항목·반복 배수는 build/grade.py 의 값을 그대로 씀 (숫자를 두 군데 적지 않음)
 #   - 표본 수·통계는 DB 를 읽어서 계산 → DB 를 다시 만들면 자동으로 바뀜
-#   - 평균 비교 대상 = 백분위와 같음: 자료범위 '전체' 7개 구의 점수 있는 가게
+#   - 평균·백분위 비교 기준 (11-28 팀 결정): 과태료까지 받은 7개 구(자료범위 '전체')의 점수 있는 가게
+#     나머지 7개 구는 영업정지 이상만 있어 점수가 높게 쏠림 → 섞지 않고 average·diff·percentile 을 null 로
 #   - 응답 키는 영어 camelCase, 값은 한글
 # ─────────────────────────────────────────────────────────────
 import statistics
@@ -20,7 +21,8 @@ from db import START, has_table, query                                     # noq
 
 router = APIRouter(tags=['점수 자세히 보기 (병윤)'])
 
-FULL = '전체'                      # coverage.자료범위: 과태료·시정명령·영업정지 이상을 모두 받은 구
+FULL = '전체'                      # coverage.자료범위: 과태료·시정명령·영업정지 이상을 모두 받은 구 (7개)
+BASIS = '과태료·시정명령·영업정지 자료를 모두 받은 7개 구의 점수 있는 가게'   # 평균·백분위 비교 기준 (11-28 팀 결정)
 OPEN = '영업/정상'
 
 # 소비자 설문 파트 A (2026-11-24 ~ 11-27, 응답 80명, 1~5점) — 문항과 응답 점수 합계
@@ -50,8 +52,8 @@ CRITERIA = [
     {'title': '가게 점수', 'description': '위반 종류마다 가중치를 한 번씩 더함. 높을수록 위생 수준이 좋지 않은 방향이며 상한은 없음'},
     {'title': '반복 위반', 'description': f'같은 종류의 위반을 서로 다른 날 2번 이상 받으면 그 종류의 가중치 ×{REPEAT} (3번 이상이어도 ×{REPEAT})'},
     {'title': '가중치', 'description': '소비자 설문에서 위반 종류별로 "얼마나 꺼려지는지"(1~5점)를 물은 평균을 1~10점으로 바꾼 값'},
-    {'title': '백분위·평균 비교', 'description': f"자료범위가 '{FULL}'인 구의 점수 있는 가게끼리만 비교 (백분위 100 = 가장 나쁨). "
-                                          '나머지 구는 가벼운 위반 자료가 없어 비교하지 않음'},
+    {'title': '백분위·평균 비교', 'description': '과태료·시정명령·영업정지 자료를 모두 받은 7개 구의 점수 있는 가게끼리만 비교 '
+                                          '(백분위 100 = 가장 나쁨). 나머지 7개 구는 과태료 같은 가벼운 위반 자료가 없어 비교하지 않음'},
     {'title': '참고', 'description': '확보된 과거 기록으로 계산한 참고 정보이며 공식 위생등급과 다름. 점수가 없다고 위생 상태가 양호하다는 뜻은 아님'},
 ]
 
@@ -84,7 +86,8 @@ def score_info():
      'excluded': ['시설기준 위반(내용 불명)', '위생교육 미이수'],
      'survey': {'respondents': 80, 'period': '2026-11-24 ~ 2026-11-27', 'scale': '...'},
      'sample': {'openStores': 72091, 'recordsUsed': 735, 'scoredStores': 667, 'comparedStores': 593, 'comparedGu': [...]},
-     'stats': {'average': 5.81, 'median': 6.41, 'min': 1.0, 'max': 41.94}}"""
+     'stats': {'basis': '과태료·시정명령·영업정지 자료를 모두 받은 7개 구의 점수 있는 가게', 'storeCount': 593,
+               'average': 5.81, 'median': 6.41, 'min': 1.0, 'max': 41.94}}"""
     weights = sorted(
         ({'reason': k, 'question': SURVEY[k][0], 'surveyMean': round(SURVEY[k][1] / RESPONDENTS, 3), 'weight': w}
          for k, w in WEIGHTS.items()),
@@ -106,7 +109,8 @@ def score_info():
     compared = compared_scores()
     stats = None
     if compared:
-        stats = {'average': round(statistics.mean(compared), 2), 'median': round(statistics.median(compared), 2),
+        stats = {'basis': BASIS, 'storeCount': len(compared),
+                 'average': round(statistics.mean(compared), 2), 'median': round(statistics.median(compared), 2),
                  'min': min(compared), 'max': max(compared)}
 
     return {

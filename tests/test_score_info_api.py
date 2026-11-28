@@ -59,7 +59,10 @@ def test_score_info_sample_and_stats(client):
         'comparedStores': 2,      # '전체' 구 점수 있는 가게: a, c
         'comparedGu': ['강동구'],
     }
-    assert body['stats'] == {'average': 7.0, 'median': 7.0, 'min': 4.0, 'max': 10.0}
+    assert body['stats'] == {
+        'basis': '과태료·시정명령·영업정지 자료를 모두 받은 7개 구의 점수 있는 가게', 'storeCount': 2,
+        'average': 7.0, 'median': 7.0, 'min': 4.0, 'max': 10.0,
+    }   # 마포(영업정지 이상만) 9.0 은 평균에서 빠짐
 
 
 def test_score_info_weights_come_from_grade(client):
