@@ -47,11 +47,10 @@ def store(store_id: str):
                   (store_id,))
         score = s[0] if s else None
 
-    # 3-1) 평균 대비: 백분위와 같은 비교 대상('전체' 구 점수 있는 가게)의 평균과 차이
+    # 3-1) 평균 대비: 서비스 14개 구에서 점수가 산출된 모든 가게의 평균과 차이 (11-29 팀 결정)
     #      diff = 이 가게 점수 − 평균 (점수는 높을수록 나쁨 → + 면 평균보다 나쁨)
-    #      '전체'가 아닌 구는 비교하지 않음 → null (백분위와 같음)
     if score:
-        average = compared_average() if info[0]['coverage'] == '전체' else None
+        average = compared_average()
         score['average'] = average
         score['diff'] = round(score['score'] - average, 2) if average is not None else None
 
@@ -77,7 +76,7 @@ def store(store_id: str):
 
     return {
         'store': info[0],
-        'score': score,           # {'score': 9.12, 'percentile': 92.0, 'average': 5.81, 'diff': 3.31} 또는 None
+        'score': score,           # {'score': 9.12, 'percentile': 92.0, 'average': 6.15, 'diff': 2.97} 또는 None
         'scoreStatus': score_status(score['score'] if score else None, info[0]['coverage'], evaluated),
         'hasHistory': bool(violations),                   # 위반 기록이 1건이라도 있으면 true
         'violations': violations,

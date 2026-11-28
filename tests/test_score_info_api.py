@@ -34,7 +34,7 @@ def make_db(path, with_scores=True):
         if with_scores:
             con.executescript('''
                 CREATE TABLE scores (관리번호 TEXT, 점수 REAL, 백분위 REAL);
-                INSERT INTO scores VALUES ('a', 4.0, 50.0), ('c', 10.0, 100.0), ('m', 9.0, NULL);
+                INSERT INTO scores VALUES ('a', 4.0, 50.0), ('c', 10.0, 100.0), ('m', 7.0, NULL);
                 CREATE TABLE score_evaluated (관리번호 TEXT PRIMARY KEY);
                 INSERT INTO score_evaluated VALUES ('a'), ('b'), ('c'), ('m');
             ''')
@@ -56,13 +56,13 @@ def test_score_info_sample_and_stats(client):
         'openStores': 4,          # 폐업 제외
         'recordsUsed': 2,         # a 폐기물, c 해충 (위생교육·2024년 전·폐업은 빠짐)
         'scoredStores': 3,
-        'comparedStores': 2,      # '전체' 구 점수 있는 가게: a, c
-        'comparedGu': ['강동구'],
+        'comparedStores': 3,      # 점수가 산출된 모든 가게: a, c, m (14개 구 전부)
+        'percentileGu': ['강동구'],  # 백분위는 '전체' 구끼리만
     }
     assert body['stats'] == {
-        'basis': '과태료·시정명령·영업정지 자료를 모두 받은 7개 구의 점수 있는 가게', 'storeCount': 2,
+        'basis': '서비스 14개 구에서 점수가 산출된 모든 가게', 'storeCount': 3,
         'average': 7.0, 'median': 7.0, 'min': 4.0, 'max': 10.0,
-    }   # 마포(영업정지 이상만) 9.0 은 평균에서 빠짐
+    }   # (4 + 10 + 7) / 3 — 마포(영업정지 이상만) 가게도 평균에 들어감
 
 
 def test_score_info_weights_come_from_grade(client):
@@ -79,7 +79,7 @@ def test_score_info_has_criteria_and_survey(client):
 
     assert body['survey']['respondents'] == 80
     assert body['excluded'] == ['시설기준 위반(내용 불명)', '위생교육 미이수']
-    assert {c['title'] for c in body['criteria']} >= {'대상 기록', '반복 위반', '가중치', '백분위·평균 비교'}
+    assert {c['title'] for c in body['criteria']} >= {'대상 기록', '반복 위반', '가중치', '평균 비교', '백분위'}
 
 
 def test_score_info_without_scores_table(tmp_path, monkeypatch):
@@ -94,18 +94,19 @@ def test_score_info_without_scores_table(tmp_path, monkeypatch):
     assert body['sample']['scoredStores'] == 0 and body['sample']['comparedStores'] == 0
 
 
-def test_store_shows_average_and_diff_in_full_coverage_gu(client):
+def test_store_shows_average_and_diff(client):
     score = client.get('/store/c').json()['score']
 
-    # 비교 대상 평균 (4 + 10) / 2 = 7.0, 이 가게 10.0 → 평균보다 +3.0 (나쁜 쪽)
+    # 점수 산출된 모든 가게 평균 (4 + 10 + 7) / 3 = 7.0, 이 가게 10.0 → 평균보다 +3.0 (나쁜 쪽)
     assert score == {'score': 10.0, 'percentile': 100.0, 'average': 7.0, 'diff': 3.0}
     assert client.get('/store/a').json()['score']['diff'] == -3.0
 
 
-def test_store_outside_full_coverage_has_no_average(client):
+def test_store_outside_full_coverage_has_average_but_no_percentile(client):
+    # '영업정지 이상만' 구 가게도 평균 대비는 나옴 (서비스 범위와 맞춤), 백분위만 null
     score = client.get('/store/m').json()['score']
 
-    assert score == {'score': 9.0, 'percentile': None, 'average': None, 'diff': None}
+    assert score == {'score': 7.0, 'percentile': None, 'average': 7.0, 'diff': 0.0}
 
 
 def test_store_without_score_has_null_score(client):
