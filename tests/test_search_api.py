@@ -24,6 +24,10 @@ def make_db(path, with_scores=False):
                 ('s4', '김밥천국',   '강동구', '주소4', '폐업'),
                 ('s5', '떡볶이',     '강동구', '주소5', '영업/정상'),
                 ('s6', '김밥나라',   '광진구', '주소6', '영업/정상');
+            -- 지도 좌표 (build_coords.py 가 채우는 칸). s1 만 좌표 있음
+            ALTER TABLE stores ADD COLUMN lat REAL;
+            ALTER TABLE stores ADD COLUMN lng REAL;
+            UPDATE stores SET lat = 37.530091, lng = 127.123688 WHERE 관리번호 = 's1';
             """
         )
         if with_scores:
@@ -65,9 +69,17 @@ def test_response_fields_use_camel_case_without_score(client):
         "name": "하나김밥",
         "roadAddress": "주소1",
         "status": "영업/정상",
+        "lat": 37.530091,
+        "lng": 127.123688,
         "score": None,  # scores 표가 아직 없으면 null
         "scoreStatus": "DATA_NOT_READY",
     }
+
+
+def test_store_without_coordinates_has_null_lat_lng(client):
+    store = client.get("/search", params={"gu": "강동구", "q": "떡볶이"}).json()[0]
+
+    assert store["lat"] is None and store["lng"] is None   # 프론트는 지도에 안 찍고 안내 문구
 
 
 def test_score_is_attached_when_scores_table_exists(tmp_path, monkeypatch):

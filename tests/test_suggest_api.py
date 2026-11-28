@@ -31,6 +31,8 @@ def make_db(path, extra_stores=()):
             """
         )
         con.executemany("INSERT INTO stores VALUES (?, ?, '강동구', '주소', '영업/정상')", extra_stores)
+        # /search 가 지도 좌표 칸(lat·lng)을 읽으므로 같이 만들어 둠 (build_coords.py 가 채우는 칸)
+        con.executescript("ALTER TABLE stores ADD COLUMN lat REAL; ALTER TABLE stores ADD COLUMN lng REAL;")
         con.commit()
 
 

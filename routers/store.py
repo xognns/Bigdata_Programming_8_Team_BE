@@ -19,6 +19,7 @@ def store(store_id: str):
     info = query('''
         SELECT s.관리번호 AS storeId, s.사업장명 AS name, s.업태 AS businessType, s.구 AS gu,
                s.도로명주소 AS roadAddress, s.지번주소 AS lotAddress, s.영업상태 AS status,
+               s.lat AS lat, s.lng AS lng,                 -- 지도용 위도·경도 (없으면 null, build_coords.py)
                c.자료범위 AS coverage, c.설명 AS coverageNote
         FROM stores s JOIN coverage c ON c.구 = s.구
         WHERE s.관리번호 = ?''', (store_id,))

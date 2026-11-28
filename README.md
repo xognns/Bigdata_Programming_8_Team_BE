@@ -17,6 +17,7 @@
 │   ├─ fetch_i2630.py    ⓪ 식약처 행정처분 공개 받기 (API 키)  병윤
 │   ├─ foi_read.py       ① 구별 정보공개청구 엑셀 읽기          병윤
 │   ├─ build_db.py       ② hygiene.db 만들기                   병윤
+│   ├─ build_coords.py  ②-1 가게 좌표 → 위도·경도 (지도용)     병윤
 │   ├─ classify5.py         위반 사유 분류 (build_db 가 사용)    병윤
 │   ├─ match_disp_fn.py     주소·상호 다듬기 (공용)              병윤
 │   ├─ load_good.py      ③ 좋은 기록 연결                       준혁
@@ -62,6 +63,7 @@ cd data
 python ../build/load_licenses.py                     # ⓪ seoul_licenses.pkl
 python ../build/foi_read.py foi/강동구.xls            # ① 구마다 한 번씩 (성북구는 foi/성북구 폴더째)
 python ../build/build_db.py                          # ② hygiene.db 새로 만들기
+python ../build/build_coords.py                      # ②-1 stores.lat·lng (행안부 좌표 EPSG:5174 → 위도·경도)
 python ../build/load_good.py                         # ③
 python ../build/build_kitchen.py                     # ④
 python ../build/build_scores.py                      # ⑤ (설문 후)
@@ -76,7 +78,7 @@ python build/export_sql.py                           # ⑥ 공유용 sql/hygiene
 ## DB 표
 | 표 | 내용 | 만드는 파일 |
 |---|---|---|
-| stores | 서울 일반·휴게음식점 명부 (기준 번호 = **관리번호**, 주방키 = 샵인샵) | build_db / build_kitchen |
+| stores | 서울 일반·휴게음식점 명부 (기준 번호 = **관리번호**, 주방키 = 샵인샵, lat·lng = 지도 좌표) | build_db / build_coords / build_kitchen |
 | violations | 나쁜 기록 (처분일, 처분, 소분류, 위생, 출처, 원문) | build_db |
 | license_map | 인허가번호 ↔ 관리번호 연결표 | build_db |
 | coverage | 서비스 14개 구별 자료 범위 (전체 / 과태료 미제공 / 영업정지 이상만) | build_db |
