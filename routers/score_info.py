@@ -5,8 +5,8 @@
 #   - 모든 가게에 공통인 내용 (가게별 내용은 /store/{id} 의 score)
 #   - 가중치·제외 항목·반복 배수는 build/grade.py 의 값을 그대로 씀 (숫자를 두 군데 적지 않음)
 #   - 표본 수·통계는 DB 를 읽어서 계산 → DB 를 다시 만들면 자동으로 바뀜
-#   - 평균 비교 기준 (11-29 팀 결정): 서비스 14개 구에서 점수가 산출된 모든 가게 (서비스 범위와 맞춤)
-#   - 백분위는 build_scores.py(준혁) 기준 그대로: 과태료까지 받은 7개 구 가게끼리
+#   - 평균·백분위 비교 기준 (11-29 팀 결정): 서비스 14개 구에서 점수가 산출된 모든 가게 (서비스 범위와 맞춤)
+#     백분위 계산은 build/build_scores.py, 평균은 여기서 같은 가게들로 계산
 #   - 응답 키는 영어 camelCase, 값은 한글
 # ─────────────────────────────────────────────────────────────
 import statistics
@@ -21,8 +21,7 @@ from db import START, has_table, query                                     # noq
 
 router = APIRouter(tags=['점수 자세히 보기 (병윤)'])
 
-FULL = '전체'                      # coverage.자료범위: 과태료·시정명령·영업정지 이상을 모두 받은 구 (7개, 백분위 비교 대상)
-BASIS = '서비스 14개 구에서 점수가 산출된 모든 가게'      # 평균 비교 기준 (11-29 팀 결정)
+BASIS = '서비스 14개 구에서 점수가 산출된 모든 가게'      # 평균·백분위 비교 기준 (11-29 팀 결정)
 OPEN = '영업/정상'
 
 # 소비자 설문 파트 A (2026-11-24 ~ 11-27, 응답 80명, 1~5점) — 문항과 응답 점수 합계
@@ -52,10 +51,10 @@ CRITERIA = [
     {'title': '가게 점수', 'description': '위반 종류마다 가중치를 한 번씩 더함. 높을수록 위생 수준이 좋지 않은 방향이며 상한은 없음'},
     {'title': '반복 위반', 'description': f'같은 종류의 위반을 서로 다른 날 2번 이상 받으면 그 종류의 가중치 ×{REPEAT} (3번 이상이어도 ×{REPEAT})'},
     {'title': '가중치', 'description': '소비자 설문에서 위반 종류별로 "얼마나 꺼려지는지"(1~5점)를 물은 평균을 1~10점으로 바꾼 값'},
-    {'title': '평균 비교', 'description': '서비스 14개 구에서 점수가 산출된 모든 가게의 평균과 비교 (+ 면 평균보다 나쁜 방향). '
-                                    '점수가 없는 가게는 평균에 넣지 않음'},
-    {'title': '백분위', 'description': '과태료·시정명령·영업정지 자료를 모두 받은 7개 구의 점수 있는 가게끼리 비교 (100 = 가장 나쁨). '
-                                 '나머지 7개 구는 과태료 같은 가벼운 위반 자료가 없어 백분위를 내지 않음'},
+    {'title': '평균·백분위 비교', 'description': '서비스 14개 구에서 점수가 산출된 모든 가게끼리 비교. 평균 대비 + 면 평균보다 나쁜 방향, '
+                                          '백분위 100 = 가장 나쁨. 점수가 없는 가게는 넣지 않음'},
+    {'title': '자료 범위 차이', 'description': '7개 구는 과태료까지, 관악구는 시정명령 이상, 나머지 6개 구는 영업정지 이상 자료만 있어 '
+                                        '구마다 잡히는 위반의 종류가 다름 (자료 범위·출처 안내 참고)'},
     {'title': '참고', 'description': '확보된 과거 기록으로 계산한 참고 정보이며 공식 위생등급과 다름. 점수가 없다고 위생 상태가 양호하다는 뜻은 아님'},
 ]
 
@@ -86,7 +85,7 @@ def score_info():
      'weights': [{'reason': '해충·설치류', 'question': 'A11', 'surveyMean': 4.675, 'weight': 10.0}, ...],
      'excluded': ['시설기준 위반(내용 불명)', '위생교육 미이수'],
      'survey': {'respondents': 80, 'period': '2026-11-24 ~ 2026-11-27', 'scale': '...'},
-     'sample': {'openStores': 72091, 'recordsUsed': 735, 'scoredStores': 667, 'comparedStores': 667, 'percentileGu': [...7개 구]},
+     'sample': {'openStores': 72091, 'recordsUsed': 735, 'scoredStores': 667, 'comparedStores': 667},
      'stats': {'basis': '서비스 14개 구에서 점수가 산출된 모든 가게', 'storeCount': 667,
                'average': 6.15, 'median': 6.82, 'min': 1.0, 'max': 41.94}}"""
     weights = sorted(
@@ -94,7 +93,6 @@ def score_info():
          for k, w in WEIGHTS.items()),
         key=lambda x: (-x['weight'], x['reason']))
 
-    percentile_gu = [r['gu'] for r in query('SELECT 구 AS gu FROM coverage WHERE 자료범위 = ? ORDER BY 구', (FULL,))]
     open_stores = query('''SELECT COUNT(*) AS n FROM stores s JOIN coverage c ON c.구 = s.구
                            WHERE s.영업상태 = ?''', (OPEN,))[0]['n']
     records_used = 0
@@ -122,6 +120,6 @@ def score_info():
         'survey': {'respondents': RESPONDENTS, 'period': '2026-11-24 ~ 2026-11-27',
                    'scale': '1점(전혀 꺼려지지 않음) ~ 5점(절대 주문 안 함)'},
         'sample': {'openStores': open_stores, 'recordsUsed': records_used, 'scoredStores': scored,
-                   'comparedStores': len(compared), 'percentileGu': percentile_gu},
+                   'comparedStores': len(compared)},
         'stats': stats,
     }
