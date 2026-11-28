@@ -8,6 +8,7 @@
 ├─ routers/            API (각자 자기 파일만 수정)
 │   ├─ store.py        GET  /store/{관리번호}              병윤
 │   ├─ search.py       GET  /search                        병윤
+│   ├─ score_info.py   GET  /score-info  (점수 자세히 보기)  병윤
 │   ├─ suggest.py      GET  /suggest                       준구
 │   ├─ report.py       POST /report                       준구
 │   ├─ kitchen.py      GET  /store/{관리번호}/kitchen      혜승

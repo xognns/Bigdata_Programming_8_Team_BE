@@ -9,6 +9,7 @@
 from fastapi import APIRouter, HTTPException
 from db import query, has_table, START
 from score_status import score_status
+from routers.score_info import compared_average
 
 router = APIRouter(tags=['가게 상세 (병윤)'])
 
@@ -46,6 +47,14 @@ def store(store_id: str):
                   (store_id,))
         score = s[0] if s else None
 
+    # 3-1) 평균 대비: 백분위와 같은 비교 대상('전체' 구 점수 있는 가게)의 평균과 차이
+    #      diff = 이 가게 점수 − 평균 (점수는 높을수록 나쁨 → + 면 평균보다 나쁨)
+    #      '전체'가 아닌 구는 비교하지 않음 → null (백분위와 같음)
+    if score:
+        average = compared_average() if info[0]['coverage'] == '전체' else None
+        score['average'] = average
+        score['diff'] = round(score['score'] - average, 2) if average is not None else None
+
     # 4) 좋은 기록: 아직 유효한 것만 보냄 (11-27 팀 결정: 만료된 위생등급은 안 보여줌)
     #    유효 = 만료일이 없거나 오늘 이후. 지정일·만료일도 같이 보냄 (태훈형 추가)
     good = query('''
@@ -68,7 +77,7 @@ def store(store_id: str):
 
     return {
         'store': info[0],
-        'score': score,                                   # {'score': 8.5, 'percentile': 92} 또는 None
+        'score': score,           # {'score': 9.12, 'percentile': 92.0, 'average': 5.81, 'diff': 3.31} 또는 None
         'scoreStatus': score_status(score['score'] if score else None, info[0]['coverage'], evaluated),
         'hasHistory': bool(violations),                   # 위반 기록이 1건이라도 있으면 true
         'violations': violations,
