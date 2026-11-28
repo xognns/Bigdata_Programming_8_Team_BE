@@ -172,24 +172,25 @@ def read_scores(con):
     return {k: (s, p) for k, s, p in con.execute('SELECT 관리번호, 점수, 백분위 FROM scores')}
 
 
-def test_build_scores_and_ranks_only_full_coverage_gu(con):
+def test_build_scores_and_ranks_all_scored_stores(con):
     build_scores.build(con, W)
 
     scores = read_scores(con)
+    # 점수 산출된 5곳 [3, 6, 8.5, 8.5, 10] 끼리 백분위 (11-29: 14개 구 전체)
     assert scores == {
-        'full-low': (3.0, pytest.approx(33.3)),      # 위생교육·위생 무관·2023년 기록은 빠짐
-        'full-mid': (6.0, pytest.approx(66.7)),
+        'full-low': (3.0, 20.0),                     # 위생교육·위생 무관·2023년 기록은 빠짐
+        'full-mid': (6.0, 40.0),
         'full-high': (10.0, 100.0),                  # 같은 위반 다른 날 2회 → ×2
-        'gwanak': (8.5, None),                       # '전체'가 아닌 구: 점수는 있고 백분위는 없음
-        'geumcheon': (8.5, None),
+        'gwanak': (8.5, 80.0),                       # '전체'가 아닌 구도 백분위 있음
+        'geumcheon': (8.5, 80.0),                    # 같은 점수는 같은 백분위
     }
 
 
-def test_build_percentile_is_not_affected_by_other_gu(con):
-    # 금천·관악의 8.5점이 섞였다면 full-mid 는 66.7 이 아니라 40.0 이 된다
+def test_build_percentile_includes_other_gu(con):
+    # 금천·관악의 8.5점도 비교 대상 → full-mid 는 2/5 = 40.0 (7개 구끼리였다면 66.7)
     build_scores.build(con, W)
 
-    assert read_scores(con)['full-mid'][1] == pytest.approx(66.7)
+    assert read_scores(con)['full-mid'][1] == pytest.approx(40.0)
 
 
 def test_build_skips_stores_without_scored_violations(con):
@@ -207,7 +208,7 @@ def test_build_replaces_previous_table(con):
 
     scores = read_scores(con)
     assert 'full-high' not in scores
-    assert scores['full-mid'] == (6.0, 100.0)
+    assert scores['full-mid'] == (6.0, 50.0)       # [3, 6, 8.5, 8.5] 중 2곳 이하
 
 
 def test_build_refuses_empty_weights_and_keeps_db_untouched(con):

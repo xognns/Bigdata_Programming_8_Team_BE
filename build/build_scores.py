@@ -10,7 +10,7 @@
 #   - 대상 기록: 위생 관련(위생 = 1) + 가게에 연결됨 + 처분일 2024-01-01 이후 (db.START)
 #   - 대상 가게: 서비스 14개 구(coverage)의 영업 중인 가게 중 점수 대상 위반이 1건 이상
 #   - 점수   : 14개 구 모두 계산
-#   - 백분위 : 자료범위가 '전체'인 구의 가게끼리만 계산. 나머지 구는 NULL
+#   - 백분위 : 서비스 14개 구에서 점수가 산출된 모든 가게끼리 계산 (11-29 팀 결정, 서비스 범위와 맞춤)
 #              (영업정지 이상만 받은 구는 가벼운 위반이 빠져 점수가 낮게 나오므로 섞지 않음)
 #   - 계산 완료 대상은 score_evaluated에 저장한다. 점수 없는 대상은 자료 범위에 따라 표시한다.
 # ─────────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))                 # db.py (START, DB 경로) 를 불러오기 위해
 
 import db                                                            # noqa: E402
-from grade import FULL, WEIGHTS, missing_weights, percentiles, store_score  # noqa: E402
+from grade import WEIGHTS, missing_weights, percentiles, store_score  # noqa: E402
 
 OPEN = '영업/정상'                             # stores.영업상태 값 (행안부 인허가 자료 표기)
 
@@ -38,16 +38,13 @@ def build(con, weights=None, start=db.START):
 
     # 1) 가게별 위반 기록 모으기 (구·자료범위는 가게 명부 기준)
     records = defaultdict(list)                # 관리번호 → [(소분류, 처분일), ...]
-    full = set()                               # 자료범위가 '전체'인 구의 가게
-    for 관리번호, 소분류, 처분일, 자료범위 in con.execute('''
-            SELECT v.관리번호, v.소분류, v.처분일, c.자료범위
+    for 관리번호, 소분류, 처분일 in con.execute('''
+            SELECT v.관리번호, v.소분류, v.처분일
             FROM violations v
             JOIN stores s ON s.관리번호 = v.관리번호
             JOIN coverage c ON c.구 = s.구
             WHERE v.위생 = 1 AND v.처분일 >= ? AND s.영업상태 = ?''', (start, OPEN)):
         records[관리번호].append((소분류, 처분일))
-        if 자료범위 == FULL:
-            full.add(관리번호)
 
     # 2) 점수 (점수 대상 위반이 없는 가게는 None → 표에 넣지 않음)
     scores = {}
@@ -56,8 +53,8 @@ def build(con, weights=None, start=db.START):
         if 점수 is not None:
             scores[관리번호] = 점수
 
-    # 3) 백분위: '전체' 구 가게끼리만
-    rank = percentiles({k: v for k, v in scores.items() if k in full})
+    # 3) 백분위: 점수가 산출된 모든 가게끼리 (14개 구)
+    rank = percentiles(scores)
 
     rows = [(k, v, rank.get(k)) for k, v in sorted(scores.items())]
     # 계산 대상 전체를 함께 저장해 계산하지 않은 가게와 점수 대상 기록이 없는 가게를 구분한다.
@@ -68,7 +65,7 @@ def build(con, weights=None, start=db.START):
         con.execute('''CREATE TABLE scores(
           관리번호 TEXT PRIMARY KEY,   -- 가게
           점수 REAL,                   -- 높을수록 좋지 않은 방향
-          백분위 REAL)''')             # '전체' 구 외에는 NULL
+          백분위 REAL)''')             # 점수가 산출된 모든 가게 중 점수가 이 가게 이하인 비율(%)
         con.executemany('INSERT INTO scores VALUES (?,?,?)', rows)
         con.execute('DROP TABLE IF EXISTS score_evaluated')
         con.execute('CREATE TABLE score_evaluated(관리번호 TEXT PRIMARY KEY)')
