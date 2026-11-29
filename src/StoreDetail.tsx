@@ -1,5 +1,7 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { getJson, scoreLabel, type Kitchen, type Store, type StoreDetail as StoreDetailResponse, type Violation } from './api'
+import ScoreInfoPage from './ScoreInfoPage'
 
 type LoadState<T> = { status: 'loading' } | { status: 'error' } | { status: 'success'; data: T }
 const pendingText = '이 정보에 대한 오류 신고를 검토 중이에요.'
@@ -38,6 +40,8 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
   const [kitchen, setKitchen] = useState<LoadState<Kitchen>>({ status: 'loading' })
   const [detailAttempt, setDetailAttempt] = useState(0)
   const [kitchenAttempt, setKitchenAttempt] = useState(0)
+  const [showScore, setShowScore] = useState(false)
+  const scoreButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const controller = new AbortController()
     getJson<StoreDetailResponse>(`/store/${encodeURIComponent(store.storeId)}`, controller.signal)
@@ -63,7 +67,7 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
       <p className="detail-address">{data.store.roadAddress || data.store.lotAddress || '주소 정보를 확인할 수 없습니다.'}</p>
       {(data.store.lat === null || data.store.lng === null) && <p className="detail-address">좌표 정보를 확인할 수 없습니다.</p>}
       <section className="score-card" aria-label="자체 점수와 백분위">
-        <h2>자체 점수 · 백분위</h2>
+        <div className="score-heading"><h2>자체 점수 · 백분위</h2><button ref={scoreButton} className="score-more" onClick={() => setShowScore(true)}>자세히 보기</button></div>
         {score ? <><p>점수 {score.score}점　 백분위 {score.percentile ?? '—'}</p><p>평균 점수 {score.average != null ? `${score.average}점` : '—'}　 평균 대비 {score.diff != null ? `${score.diff > 0 ? '+' : ''}${score.diff}점` : '—'}</p></> : <p>{scoreLabel({ ...store, score: null, scoreStatus: data.scoreStatus })}</p>}
         <p className="score-caption">점수가 높을수록 위생 수준이 좋지 않은 방향이에요.<br />과거 기록을 바탕으로 하며 현재 상태를 확정하지 않아요.</p>
       </section>
@@ -82,5 +86,6 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
       </div>
       <p className="detail-notice">{data.notice}</p>
     </>}
+    {showScore && createPortal(<ScoreInfoPage onClose={() => { setShowScore(false); requestAnimationFrame(() => scoreButton.current?.focus()) }} />, document.querySelector('.app-shell')!)}
   </div>
 }

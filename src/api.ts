@@ -20,6 +20,21 @@ export interface Kitchen {
   message: string
   stores: { storeId: string; name: string; roadAddress: string | null; violations: Violation[] }[]
 }
+export interface ScoreInfo {
+  criteria: { title: string; description: string }[]
+  weightFormula: string
+  weights: { reason: string; question: string; surveyMean: number; weight: number }[]
+  excluded: string[]
+  survey: { respondents: number; period: string; scale: string }
+  sample: { openStores: number; recordsUsed: number; scoredStores: number; comparedStores: number }
+  stats: { basis: string; storeCount: number; average: number | null; median: number | null; min: number | null; max: number | null } | null
+}
+export interface AboutInfo {
+  coverage: { gu: string; coverage: string | null; note: string | null; startDate: string | null; endDate: string | null }[]
+  sources: { data: string; provider: string; method: string }[]
+  collectedAt: string | null
+  notices: string[]
+}
 
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/api${path}`, { signal })
