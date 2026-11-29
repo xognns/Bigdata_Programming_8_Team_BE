@@ -37,3 +37,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .results button:hover { background: #f9fafd; }
 .empty, .state-message { text-align: center; padding: 56px 16px; font-weight: 700; }
 .back { display: block; border: 0; background: none; color: #3155b7; padding: 0; margin-bottom: 16px; }
+
+.detail-content { padding: 14px 18px 32px; }
+.detail-content h1 { font-size: 20px; margin: 0 0 6px; overflow-wrap: anywhere; }
+.detail-address { margin: 0 0 8px; color: #65748a; font-size: 12px; overflow-wrap: anywhere; }
+.score-card { margin: 18px 0; padding: 13px 12px; border-radius: 16px; color: white; background: #3959a0; font-size: 12px; }
+.score-card h2 { margin: 0 0 10px; font-size: 12px; }
+.score-card p { margin: 0 0 10px; }
+.score-card .score-caption { margin: 16px 0 0; color: #e3eaf9; font-size: 11px; }
+.detail-section { margin: 20px 0 16px; }
+.detail-section h2 { margin: 0 0 12px; font-size: 15px; }
+.kitchen-card { border: 1px solid #e6eaf1; border-radius: 12px; padding: 14px; font-size: 12px; color: #65748a; }
+.kitchen-card p { margin: 0; }
+.related-list, .record-list { list-style: none; padding: 0; margin: 0; }
+.related-list > li + li, .record-list > li + li { border-top: 1px solid #d7e0e6; margin-top: 12px; padding-top: 12px; }
+.related-list > li > strong { color: #172a47; font-size: 14px; }
+.related-list > li > p { margin: 4px 0; }
+.related-list h3 { color: #172a47; margin: 14px 0 6px; font-size: 12px; }
+.kitchen-card .kitchen-note { margin-top: 16px; }
+.record-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid #e6eaf1; border-radius: 12px; overflow: hidden; }
+.record-card { min-width: 0; padding: 12px; color: #65748a; font-size: 11px; overflow-wrap: anywhere; }
+.record-card h2 { margin: 0 0 12px; font-size: 14px; }
+.record-good { background: #f0f6fa; }
+.record-good h2 { color: #315d86; }
+.record-bad { background: #fff4f1; border-left: 1px solid #d3d3d3; }
+.record-bad h2 { color: #a14e43; }
+.record-card p { margin: 0 0 9px; }
+.record-list li { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.record-list strong { color: #172a47; }
+.review-notice { margin-top: 12px !important; padding: 8px; border: 1px solid #d3d3d3; border-radius: 8px; background: #f4f4f4; color: #172a47; }
+.detail-notice { color: #65748a; font-size: 11px; margin-top: 18px; }
+.detail-state { padding: 30px 0; color: #65748a; font-size: 13px; }
+.retry { padding: 4px 0; border: 0; background: transparent; color: #3155b7; font-weight: 700; }
