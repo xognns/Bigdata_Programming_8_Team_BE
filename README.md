@@ -2,16 +2,29 @@
 
 서울 음식점 위생 기록 서비스의 프론트엔드입니다. 현재 화면 구현을 위한 초기 개발 환경이 마련되어 있습니다.
 
-## 실행
+## 개발 환경과 실행
 
-Node.js 24 LTS와 npm을 준비한 뒤 저장소에서 실행합니다.
+- Node.js 24 LTS를 사용합니다. 검증한 버전은 Node.js 24.14.1, npm 11.11.0입니다.
+- 패키지 관리자는 **npm**을 사용합니다. 저장소의 `package-lock.json`으로 의존성 버전을 관리하므로 설치와 실행에 npm을 사용해 주세요. Yarn 설정과 잠금 파일은 제공하지 않습니다.
+
+저장소 폴더에서 다음 명령을 실행합니다.
 
 ```bash
-npm ci
-npm run dev
+node --version       # Node.js 버전 확인
+npm --version        # npm 버전 확인
+npm ci               # 잠금 파일 기준 의존성 설치
+npm run dev          # 개발 서버 실행
 ```
 
-터미널에 표시되는 로컬 주소를 브라우저에서 엽니다. `npm run build`로 타입 검사와 프로덕션 빌드를, `npm run lint`로 정적 검사를 실행합니다.
+터미널에 표시되는 로컬 주소를 브라우저에서 엽니다. 프로덕션 빌드와 정적 검사는 다음 명령으로 실행합니다.
+
+```bash
+npm run build        # 타입 검사 및 프로덕션 빌드 (dist/)
+npm run preview      # 빌드 결과 로컬 미리보기
+npm run lint         # 정적 검사
+```
+
+`npm run preview`는 먼저 빌드한 결과를 보여줍니다. 개발 서버의 API 프록시는 미리보기 서버에 적용되지 않습니다.
 
 브라우저 테스트는 최초 한 번 `npx playwright install chromium`을 실행한 뒤 `npm run test:e2e`로 실행합니다. 기본 테스트는 API 응답을 모의 처리합니다. 로컬 백엔드와 공유 DB를 실행한 뒤 `RUN_BACKEND_E2E=1` 환경변수를 설정하면 실제 API 통합 테스트도 실행합니다.
 
