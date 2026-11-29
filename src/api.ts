@@ -44,6 +44,6 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
 export function scoreLabel(store: Store): string {
   if (store.scoreStatus === 'AVAILABLE' && store.score !== null) return `점수 ${store.score}점`
   if (store.scoreStatus === 'NO_SCORABLE_RECORD') return '점수 대상 기록 없음'
-  if (store.scoreStatus === 'INSUFFICIENT_COVERAGE') return '판단 불가'
+  if (store.scoreStatus === 'INSUFFICIENT_COVERAGE') return '확보한 자료의 범위가 충분하지 않아 판단할 수 없어요.'
   return '점수 정보를 준비 중입니다.'
 }

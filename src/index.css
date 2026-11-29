@@ -1,4 +1,4 @@
-:root { font-family: 'Noto Sans KR', system-ui, sans-serif; color: #172a47; background: #f9fafd; font-synthesis: none; }
+:root { font-family: 'Noto Sans KR Variable', system-ui, sans-serif; color: #172a47; background: #f9fafd; font-synthesis: none; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select { font: inherit; }
