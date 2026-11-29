@@ -22,3 +22,6 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
+
+# 배포용 프론트 빌드 (서버에만 둠)
+deploy/frontend/
