@@ -71,15 +71,16 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
       {(data.store.lat === null || data.store.lng === null) && <p className="detail-address">좌표 정보를 확인할 수 없습니다.</p>}
       <section className="score-card" aria-label="자체 점수와 백분위">
         <div className="score-heading"><h2>자체 점수 · 백분위</h2><button ref={scoreButton} className="score-more" onClick={() => setShowScore(true)}>자세히 보기</button></div>
-        {score ? <><p>점수 {score.score}점　 백분위 {score.percentile ?? '—'}</p><p>평균 점수 {score.average != null ? `${score.average}점` : '—'}　 평균 대비 {score.diff != null ? `${score.diff > 0 ? '+' : ''}${score.diff}점` : '—'}</p></> : <p>{scoreLabel({ ...store, score: null, scoreStatus: data.scoreStatus })}</p>}
-        <p className="score-caption">점수가 높을수록 위생 수준이 좋지 않은 방향이에요.<br />과거 기록을 바탕으로 하며 현재 상태를 확정하지 않아요.</p>
+        {score ? <><p>점수 {score.score}점　 백분위 {score.percentile ?? '—'}</p>{score.diff != null && <p>{score.diff === 0 ? '평균과 점수가 같아요.' : <>평균 대비 {Math.abs(score.diff)}점이 더 {score.diff > 0 ? '높아서' : '낮아서'} 평균적인 가게들보다 위생이 <strong>{score.diff > 0 ? '더 안 좋아요' : '더 좋아요'}</strong>.</>}</p>}</> : <p>{scoreLabel({ ...store, score: null, scoreStatus: data.scoreStatus })}</p>}
+        <p className="score-caption">점수가 <strong>높을수록</strong> 위생 수준이 <strong>좋지 않은 방향</strong>이에요.<br />과거 기록을 바탕으로 하며 현재 상태를 확정하지 않아요.</p>
       </section>
     </>}
     <KitchenSection state={kitchen} reviewPending={data?.reviewPending?.storeLink ?? null} retry={() => { setKitchen({ status: 'loading' }); setKitchenAttempt((count) => count + 1) }} />
     {data && <>
       <div className="record-grid">
-        <section className="record-card record-good" aria-labelledby="good-heading"><h2 id="good-heading">좋은 기록</h2><p>공식 위생 인증·지정</p><p>위생등급, 모범음식점 등의 공식 지정 정보를 보여드려요.</p>
-          {data.certificationStatus === 'HAS_RECORD' && data.goodRecords.length ? <ul className="record-list">{data.goodRecords.map((record, index) => <li key={`${record.kind}-${record.startDate}-${index}`}><strong>{record.kind || '인증 종류 미확인'}</strong>{record.grade && <span>등급: {record.grade}</span>}<span>지정일: {record.startDate || '미확인'}</span><span>만료일: {record.endDate || '미확인'}</span></li>)}</ul> : <p>위생 인증·지정 정보를 확인할 수 없습니다.</p>}
+        <section className="record-card record-good" aria-labelledby="good-heading"><h2 id="good-heading">좋은 기록</h2>
+          {data.certificationStatus === 'HAS_RECORD' && data.goodRecords.length > 0 && <><p>공식 위생 인증·지정</p><p>위생등급, 모범음식점 등의 공식 지정 정보를 보여드려요.</p></>}
+          {data.certificationStatus === 'HAS_RECORD' && data.goodRecords.length ? <ul className="record-list">{data.goodRecords.map((record, index) => <li key={`${record.kind}-${record.startDate}-${index}`}><strong>{record.kind || '인증 종류 미확인'}</strong>{record.grade && <span>등급: {record.grade}</span>}<span>지정일: {record.startDate || '미확인'}</span><span>만료일: {record.endDate || '미확인'}</span></li>)}</ul> : <p>좋은 기록을 확인할 수 없어요.</p>}
           {data.reviewPending?.certifications === true && <p className="review-notice">{pendingText}</p>}
         </section>
         <section className="record-card record-bad" aria-labelledby="bad-heading"><h2 id="bad-heading">나쁜 기록</h2>
