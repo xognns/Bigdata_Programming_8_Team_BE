@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Store } from './api'
 
-type MapObject = { setCenter: (point: unknown) => void; fitBounds: (bounds: unknown) => void; destroy: () => void }
+type MapObject = { setCenter: (point: unknown) => void; panBy: (offset: { x: number; y: number }) => void; fitBounds: (bounds: unknown) => void; destroy: () => void }
 type MarkerObject = { setMap: (map: null) => void }
 type Maps = {
   LatLng: new (lat: number, lng: number) => unknown
@@ -57,7 +57,18 @@ export default function StoreMap({ stores, selected, onSelect }: { stores: Store
       maps.Event.addListener(marker, 'click', () => selectRef.current(store))
       return marker
     })
-    if (visible.length === 1) map.current.setCenter(new maps.LatLng(visible[0].lat!, visible[0].lng!))
+    if (visible.length === 1) {
+      map.current.setCenter(new maps.LatLng(visible[0].lat!, visible[0].lng!))
+      if (selected && container.current) {
+        const mapRect = container.current.getBoundingClientRect()
+        const panel = container.current.closest('.app-shell')?.querySelector('.panel')
+        if (panel) {
+          const panelTop = Math.max(mapRect.top, Math.min(panel.getBoundingClientRect().top, mapRect.bottom))
+          const offset = (mapRect.bottom - panelTop) / 2
+          map.current.panBy({ x: 0, y: offset })
+        }
+      }
+    }
     else if (visible.length > 1) map.current.fitBounds(bounds)
     return () => markers.forEach((marker) => marker.setMap(null))
   }, [maps, stores, selected])
