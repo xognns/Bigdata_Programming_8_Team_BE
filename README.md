@@ -21,6 +21,8 @@ npm run dev
 
 ## 협업 및 디자인
 
+- 글꼴은 `@fontsource-variable/noto-sans-kr` 패키지로 자체 제공하며, SIL Open Font License 1.1이 적용됩니다. 라이선스 전문은 `public/licenses/noto-sans-kr-OFL.txt`에서 확인할 수 있습니다.
+
 - `main`을 통합 기준으로 두고 작업 목적별 브랜치를 만들어 PR로 병합합니다. 예: `feat/store-search`(기능), `design/search-ui`(디자인), `fix/search-error`(버그), `build/deploy`(빌드·배포), `docs/pr-template`(문서).
 - 전환 전 `develop`에 반영된 초기 설정이 현재 `main`에는 없으므로, `main` 기준의 새 작업을 시작하기 전에 별도 PR로 초기 설정을 반영해야 합니다. 진행 중인 검색 작업은 기존 `develop` 기반을 유지합니다.
 - [Figma 디자인](https://www.figma.com/design/UuJe8Yvo6fhpeO5OK3D4xn?node-id=95-63), [화면구조도](https://app.notion.com/p/41aad4bb31e980afbdcef7777091dd5c), [API 설계](https://app.notion.com/p/41aad4bb31e980cdb777f8179b8514ee)를 기준으로 작업합니다.
