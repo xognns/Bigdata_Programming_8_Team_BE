@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Store } from './api'
 
-type MapObject = { setCenter: (point: unknown) => void; panBy: (offset: { x: number; y: number }) => void; fitBounds: (bounds: unknown) => void; destroy: () => void }
+type MapObject = { setCenter: (point: unknown) => void; panBy: (offset: { x: number; y: number }) => void; fitBounds: (bounds: unknown, options?: { top: number; right: number; bottom: number; left: number }) => void; destroy: () => void }
 type MarkerObject = { setMap: (map: null) => void }
 type Maps = {
   LatLng: new (lat: number, lng: number) => unknown
@@ -57,19 +57,16 @@ export default function StoreMap({ stores, selected, onSelect }: { stores: Store
       maps.Event.addListener(marker, 'click', () => selectRef.current(store))
       return marker
     })
+    const mapRect = container.current?.getBoundingClientRect()
+    const panel = container.current?.closest('.app-shell')?.querySelector('.panel')
+    const coveredHeight = mapRect && panel
+      ? mapRect.bottom - Math.max(mapRect.top, Math.min(panel.getBoundingClientRect().top, mapRect.bottom))
+      : 0
     if (visible.length === 1) {
       map.current.setCenter(new maps.LatLng(visible[0].lat!, visible[0].lng!))
-      if (selected && container.current) {
-        const mapRect = container.current.getBoundingClientRect()
-        const panel = container.current.closest('.app-shell')?.querySelector('.panel')
-        if (panel) {
-          const panelTop = Math.max(mapRect.top, Math.min(panel.getBoundingClientRect().top, mapRect.bottom))
-          const offset = (mapRect.bottom - panelTop) / 2
-          map.current.panBy({ x: 0, y: offset })
-        }
-      }
+      if (coveredHeight) map.current.panBy({ x: 0, y: coveredHeight / 2 })
     }
-    else if (visible.length > 1) map.current.fitBounds(bounds)
+    else if (visible.length > 1) map.current.fitBounds(bounds, { top: 24, right: 24, bottom: coveredHeight + 24, left: 24 })
     return () => markers.forEach((marker) => marker.setMap(null))
   }, [maps, stores, selected])
   return <div className="map-area"><div className="map-canvas" ref={container} aria-label="음식점 지도" />{(!clientId || failed) && <div className="map-message" role="status">{failed ? '지도를 불러오지 못했습니다.' : '지도를 준비 중입니다.'}</div>}</div>
