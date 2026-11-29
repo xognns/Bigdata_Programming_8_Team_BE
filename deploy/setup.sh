@@ -32,6 +32,10 @@ fi
 echo "== 2) 파이썬 가상환경"
 PY="$(command -v python3.12 || command -v python3)"
 "$PY" -c 'import sys; assert sys.version_info >= (3, 10), "파이썬 3.10 이상 필요"'
+# 우분투는 venv 만드는 패키지가 따로 있음 (없으면 설치, 다른 프로그램은 다시 시작하지 않음)
+if ! "$PY" -c 'import ensurepip' 2>/dev/null; then
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -q "python3.$("$PY" -c 'import sys; print(sys.version_info[1])')-venv"
+fi
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/pip install -q -r requirements.txt

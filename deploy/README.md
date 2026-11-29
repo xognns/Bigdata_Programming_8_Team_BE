@@ -13,7 +13,7 @@ http://서버IP:8400/api/...   → 백엔드 API (예: /api/search?gu=강동구&
    - Source `0.0.0.0/0`, TCP, Destination Port `8400`
 2. **코드 올리기** (병윤 맥에서, 레포 맨 위 폴더): 서버에 깃허브 키를 두지 않도록 rsync 로 복사
    ```bash
-   rsync -az --delete --exclude .venv --exclude data --exclude deploy/frontend ./ ubuntu@서버IP:~/team8-hygiene/
+   rsync -az --delete --exclude .git --exclude .venv --exclude data --exclude deploy/frontend --exclude __pycache__ ./ ubuntu@서버IP:~/team8-hygiene/
    ```
 3. **프론트 빌드 올리기** (태훈형이 API 주소를 `/api` 로 두고 `npm run build` 한 `dist` 폴더)
    ```bash
