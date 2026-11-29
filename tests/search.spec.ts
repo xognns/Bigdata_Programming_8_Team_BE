@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/about', (route) => route.fulfill({ json: { coverage: [{ gu: '성북구' }, { gu: '강동구' }] } }))
+  await page.route('**/api/store/1', (route) => route.fulfill({ json: { store: { storeId: '1', name: '빽다방 월계점', roadAddress: '서울 성북구', lotAddress: null, lat: null, lng: null }, score: null, scoreStatus: 'DATA_NOT_READY', violationStatus: 'UNVERIFIED', certificationStatus: 'UNVERIFIED', reviewPending: { storeLink: null, violations: null, certifications: null }, violations: [], goodRecords: [], notice: '과거 기록 안내' } }))
+  await page.route('**/api/store/1/kitchen', (route) => route.fulfill({ json: { status: 'none', exclusionReason: null, message: '', stores: [] } }))
 })
 
 test('추천 선택 후 검색 결과와 상세 선택 및 복귀', async ({ page }) => {

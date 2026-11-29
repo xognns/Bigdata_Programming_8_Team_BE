@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getJson, scoreLabel, type Coverage, type Store } from './api'
 import StoreMap from './StoreMap'
+import StoreDetail from './StoreDetail'
 
 type SearchState = 'idle' | 'loading' | 'success' | 'error'
 function App() {
@@ -72,9 +73,9 @@ function App() {
     </header>
     {districtError && <div className="district-error" role="alert">자치구 정보를 불러오지 못했어요. <button onClick={() => { setDistrictError(false); setDistrictAttempt((value) => value + 1) }}>다시 시도</button></div>}
     <StoreMap stores={results} selected={selected} onSelect={setSelected} />
-    <section className={`panel ${status === 'idle' ? 'panel--closed' : ''}`} aria-label="검색 결과">
+    <section className={`panel ${status === 'idle' ? 'panel--closed' : ''}`} aria-label={selected ? "상호 상세" : "검색 결과"}>
       <div className="handle" />
-      {selected ? <div className="panel-content"><button ref={backButton} className="back" onClick={() => setSelected(null)}>‹ 검색 결과</button><h1>{selected.name}</h1><p className="muted">{selected.roadAddress || '주소 정보를 확인할 수 없습니다.'}</p><p>{scoreLabel(selected)}</p>{(selected.lat === null || selected.lng === null) && <p>좌표 정보를 확인할 수 없습니다.</p>}<p className="muted">상세 정보 화면은 준비 중입니다.</p></div> : status === 'loading' ? <div className="state-message" role="status">불러오는 중<span className="dots"> ···</span></div> : status === 'error' ? <div className="state-message" role="alert"><p>검색 결과를 불러오지 못했어요.</p><button onClick={() => void search(lastSearch.query, lastSearch.gu)}>다시 시도</button></div> : status === 'success' ? <div className="panel-content"><h1>검색 결과</h1><p className="muted">{lastSearch.gu} · {lastSearch.query}</p>{results.length === 0 ? <p className="empty">해당 상호가 없습니다.</p> : <ul className="results">{results.map((store) => <li key={store.storeId}><button ref={(node) => { if (node) resultButtons.current.set(store.storeId, node); else resultButtons.current.delete(store.storeId) }} onClick={() => setSelected(store)}><strong>{store.name}</strong><span className="muted">{store.roadAddress || '주소 정보를 확인할 수 없습니다.'}</span><span>{scoreLabel(store)}</span></button></li>)}</ul>}</div> : null}
+      {selected ? <StoreDetail key={selected.storeId} store={selected} onBack={() => setSelected(null)} backRef={backButton} /> : status === 'loading' ? <div className="state-message" role="status">불러오는 중<span className="dots"> ···</span></div> : status === 'error' ? <div className="state-message" role="alert"><p>검색 결과를 불러오지 못했어요.</p><button onClick={() => void search(lastSearch.query, lastSearch.gu)}>다시 시도</button></div> : status === 'success' ? <div className="panel-content"><h1>검색 결과</h1><p className="muted">{lastSearch.gu} · {lastSearch.query}</p>{results.length === 0 ? <p className="empty">해당 상호가 없습니다.</p> : <ul className="results">{results.map((store) => <li key={store.storeId}><button ref={(node) => { if (node) resultButtons.current.set(store.storeId, node); else resultButtons.current.delete(store.storeId) }} onClick={() => setSelected(store)}><strong>{store.name}</strong><span className="muted">{store.roadAddress || '주소 정보를 확인할 수 없습니다.'}</span><span>{scoreLabel(store)}</span></button></li>)}</ul>}</div> : null}
     </section>
   </main>
 }
