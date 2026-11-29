@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { getJson, scoreLabel, type Kitchen, type Store, type StoreDetail as StoreDetailResponse, type Violation } from './api'
 import ScoreInfoPage from './ScoreInfoPage'
+import ReportDialog from './ReportDialog'
 
 type LoadState<T> = { status: 'loading' } | { status: 'error' } | { status: 'success'; data: T }
 const pendingText = '이 정보에 대한 오류 신고를 검토 중이에요.'
@@ -41,7 +42,9 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
   const [detailAttempt, setDetailAttempt] = useState(0)
   const [kitchenAttempt, setKitchenAttempt] = useState(0)
   const [showScore, setShowScore] = useState(false)
+  const [showReport, setShowReport] = useState(false)
   const scoreButton = useRef<HTMLButtonElement>(null)
+  const reportButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const controller = new AbortController()
     getJson<StoreDetailResponse>(`/store/${encodeURIComponent(store.storeId)}`, controller.signal)
@@ -63,7 +66,7 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
     {detail.status === 'loading' && <div className="detail-state" role="status">상세 정보를 불러오는 중···</div>}
     {detail.status === 'error' && <div className="detail-state" role="alert"><p>상세 정보를 불러오지 못했어요.</p><button className="retry" onClick={() => { setDetail({ status: 'loading' }); setDetailAttempt((count) => count + 1) }}>다시 시도</button></div>}
     {data && <>
-      <h1>{data.store.name}</h1>
+      <div className="detail-title"><h1>{data.store.name}</h1><button ref={reportButton} className="report-open" onClick={() => setShowReport(true)}>오류 신고</button></div>
       <p className="detail-address">{data.store.roadAddress || data.store.lotAddress || '주소 정보를 확인할 수 없습니다.'}</p>
       {(data.store.lat === null || data.store.lng === null) && <p className="detail-address">좌표 정보를 확인할 수 없습니다.</p>}
       <section className="score-card" aria-label="자체 점수와 백분위">
@@ -87,5 +90,6 @@ export default function StoreDetail({ store, onBack, backRef }: { store: Store; 
       <p className="detail-notice">{data.notice}</p>
     </>}
     {showScore && createPortal(<ScoreInfoPage onClose={() => { setShowScore(false); requestAnimationFrame(() => scoreButton.current?.focus()) }} />, document.querySelector('.app-shell')!)}
+    {showReport && <ReportDialog storeId={data?.store.storeId ?? store.storeId} storeName={data?.store.name ?? store.name} onClose={() => { setShowReport(false); requestAnimationFrame(() => reportButton.current?.focus()) }} onSubmitted={() => setDetailAttempt((count) => count + 1)} />}
   </div>
 }
