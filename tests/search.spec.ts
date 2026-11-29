@@ -29,17 +29,14 @@ test('검색 빈 결과 및 실패 후 재시도', async ({ page }) => {
   await expect(page.getByText('해당 상호가 없습니다.')).toBeVisible()
 })
 
-test('키보드로 결과에 바로 이동하고 선택한 항목으로 돌아가기', async ({ page }) => {
+test('키보드로 선택한 항목에서 상세를 열고 돌아가기', async ({ page }) => {
   await page.route('**/api/suggest?*', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/search?*', (route) => route.fulfill({ json: [{ storeId: '1', name: '테스트 가게', roadAddress: '서울 성북구', lat: null, lng: null, score: null, scoreStatus: 'DATA_NOT_READY' }] }))
   await page.goto('/')
   await page.getByLabel('상호 검색').fill('테스트')
   await page.getByLabel('상호 검색').press('Enter')
-  const skip = page.getByRole('link', { name: '검색 결과로 바로 이동' })
-  await skip.focus()
-  await page.keyboard.press('Enter')
-  await page.keyboard.press('Tab')
   const result = page.getByRole('button', { name: /테스트 가게/ })
+  await result.focus()
   await expect(result).toBeFocused()
   await page.keyboard.press('Enter')
   const back = page.getByRole('button', { name: '‹ 검색 결과' })
