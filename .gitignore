@@ -7,6 +7,8 @@ data/
 *.xlsx
 *.pkl
 *.json
+# 프론트 설정 파일(package.json·tsconfig)은 올림
+!frontend/*.json
 *.zip
 
 # 키·비밀번호
@@ -25,3 +27,8 @@ __pycache__/
 
 # 배포용 프론트 빌드 (서버에만 둠)
 deploy/frontend/
+
+# 프론트 (frontend/.gitignore 에도 있음)
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
