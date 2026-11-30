@@ -13,11 +13,15 @@ http://서버IP:8400/api/...   → 백엔드 API (예: /api/search?gu=강동구&
    - Source `0.0.0.0/0`, TCP, Destination Port `8400`
 2. **코드 올리기** (병윤 맥에서, 레포 맨 위 폴더): 서버에 깃허브 키를 두지 않도록 rsync 로 복사
    ```bash
-   rsync -az --delete --exclude .git --exclude .venv --exclude data --exclude deploy/frontend --exclude __pycache__ ./ ubuntu@서버IP:~/team8-hygiene/
+   rsync -az --delete --exclude .git --exclude .venv --exclude data --exclude deploy/frontend --exclude frontend --exclude __pycache__ ./ ubuntu@서버IP:~/team8-hygiene/
    ```
-3. **프론트 빌드 올리기** (태훈형이 API 주소를 `/api` 로 두고 `npm run build` 한 `dist` 폴더)
+3. **프론트 빌드 올리기** (이 레포의 `frontend/` 를 빌드한 `dist` 폴더, API 주소는 같은 서버의 `/api`)
    ```bash
+   cd frontend
+   cp .env.example .env.local        # VITE_NAVER_MAP_CLIENT_ID 에 네이버 지도 Client ID 입력 (깃허브에 안 올라감)
+   npm ci && npm run build
    rsync -az --delete dist/ ubuntu@서버IP:~/team8-hygiene/deploy/frontend/
+   cd ..
    ```
 4. **서버에서 설치**
    ```bash
