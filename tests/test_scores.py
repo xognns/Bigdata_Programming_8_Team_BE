@@ -86,13 +86,27 @@ def test_no_score_reason_separates_no_record_from_unknown(coverage, expected):
     assert grade.no_score_reason(coverage) == expected
 
 
-def test_survey_weights_are_minmax_scaled_to_1_10():
-    # 설문 평균(1~5점)을 민맥스 1~10 으로 바꾼 값: 가장 덜 꺼리는 위반 1점, 가장 꺼리는 위반 10점
+def test_weights_are_minmax_scaled_to_1_10():
+    # 기준 점수(1~5점)를 민맥스 1~10 으로 바꾼 값: 가장 덜 꺼리는 위반 1점, 선행연구 3개(5점) 10점
     assert not grade.missing_weights()
     assert min(grade.WEIGHTS.values()) == 1.0
     assert max(grade.WEIGHTS.values()) == 10.0
     assert grade.WEIGHTS['위생모·마스크·위생복'] == 1.0
-    assert grade.WEIGHTS['해충·설치류'] == 10.0
+    assert {k for k, w in grade.WEIGHTS.items() if w == 10.0} == grade.PAPER == {
+        '부패·변질·보관 온도', '음식 재사용', '이물: 금속·유리 등'}
+    assert grade.WEIGHTS['해충·설치류'] == 8.53                 # 설문 최고(4.675)지만 5점보다 낮음
+
+
+def test_weights_match_survey_and_paper_base_scores():
+    # WEIGHTS 숫자를 손으로 적었으므로, 설문 합계(score_info.SURVEY)와 선행연구 5점에서 다시 계산해 같은지 확인
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from routers.score_info import RESPONDENTS, SURVEY
+
+    base = {k: grade.PAPER_TOP if k in grade.PAPER else total / RESPONDENTS for k, (_, total) in SURVEY.items()}
+    lo, hi = min(base.values()), max(base.values())
+    assert set(base) == set(grade.WEIGHTS)
+    for k, b in base.items():
+        assert grade.WEIGHTS[k] == round(1 + 9 * (b - lo) / (hi - lo), 2), k
 
 
 def test_survey_part_b_direction_matches_weights():

@@ -23,7 +23,7 @@
 │   ├─ match_disp_fn.py     주소·상호 다듬기 (공용)              병윤
 │   ├─ load_good.py      ③ 좋은 기록 연결                       준혁
 │   ├─ build_kitchen.py  ④ 샵인샵 주방키                        혜승
-│   ├─ build_scores.py   ⑤ 점수·백분위 (설문 가중치는 grade.py)   준혁
+│   ├─ build_scores.py   ⑤ 점수·백분위 (가중치는 grade.py)   준혁
 │   ├─ grade.py            점수 계산 규칙·가중치 (WEIGHTS)        준혁
 │   ├─ export_sql.py     ⑥ DB → sql/hygiene.sql.gz (공유용)    병윤
 │   └─ load_sql.py          sql/hygiene.sql.gz → DB (모두 사용)
@@ -110,7 +110,7 @@ python build/export_sql.py                           # ⑥ 공유용 sql/hygiene
 - DB 경로는 `db.py` 에서만
 - `api.py`는 병윤만 수정. 나머지 담당자는 기능별 함수 파일을 작성하고 `api.py`에서 불러옴
 - 검색 API는 병윤, 검색어 추천과 오류 신고 API는 준구 담당
-- 점수 계산은 준혁이 설문 가중치 합과 반복 위반 ×2를 적용하고, 백분위·평균 비교는 서비스 14개 구에서 점수가 산출된 모든 가게끼리 계산 (11-29 팀 결정)
+- 점수 계산은 준혁이 가중치 합(선행연구 3개 5점 + 나머지 설문 평균 → 민맥스 1~10, 11-30 팀 결정)과 반복 위반 ×2를 적용하고, 백분위·평균 비교는 서비스 14개 구에서 점수가 산출된 모든 가게끼리 계산 (11-29 팀 결정)
 - 응답 JSON 형식을 바꾸면 태훈형에게 먼저 공유
 
 ## 작업 방법 (브랜치 → PR)

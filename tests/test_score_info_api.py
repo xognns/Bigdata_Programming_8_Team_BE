@@ -68,8 +68,14 @@ def test_score_info_weights_come_from_grade(client):
     weights = client.get('/score-info').json()['weights']
 
     assert len(weights) == 15
-    assert weights[0] == {'reason': '해충·설치류', 'question': 'A11', 'surveyMean': 4.675, 'weight': 10.0}
-    assert weights[-1] == {'reason': '위생모·마스크·위생복', 'question': 'A15', 'surveyMean': 3.013, 'weight': 1.0}
+    # 선행연구 3개가 5점 → 10점 (같은 점수는 이름순), 설문 최고인 해충·설치류는 그다음
+    assert [w['reason'] for w in weights[:4]] == ['부패·변질·보관 온도', '음식 재사용', '이물: 금속·유리 등', '해충·설치류']
+    assert weights[0] == {'reason': '부패·변질·보관 온도', 'question': 'A9', 'surveyMean': 4.225,
+                          'basis': '선행연구', 'baseScore': 5.0, 'weight': 10.0}
+    assert weights[3] == {'reason': '해충·설치류', 'question': 'A11', 'surveyMean': 4.675,
+                          'basis': '설문', 'baseScore': 4.675, 'weight': 8.53}
+    assert weights[-1] == {'reason': '위생모·마스크·위생복', 'question': 'A15', 'surveyMean': 3.013,
+                           'basis': '설문', 'baseScore': 3.013, 'weight': 1.0}
     assert [w['weight'] for w in weights] == sorted((w['weight'] for w in weights), reverse=True)
 
 
